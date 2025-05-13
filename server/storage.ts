@@ -162,7 +162,16 @@ export class MemStorage implements IStorage {
         freeParking: i % 2 === 0,
         parkingFee: i % 2 === 0 ? null : 2,
         organiserEmail: `organiser${i}@example.com`,
-        organiserPhone: `0712345678${i}`
+        organiserPhone: `0712345678${i}`,
+        // Include sample data for new fields
+        hasCatering: i % 3 === 0,
+        petsAllowed: i % 2 !== 0,
+        venueType: i % 3 === 0 ? 'indoor' : (i % 3 === 1 ? 'outdoor' : 'both'),
+        hasToilets: i < 4,
+        otherInfo: i % 2 === 0 ? "Gates open 30 minutes before the event starts. Cash only." : undefined,
+        socialLink: i % 3 === 0 ? "https://facebook.com/carbootsale" : undefined,
+        images: [],
+        isPremium: i === 0 || i === 3 // Make a couple of listings premium
       };
       
       this.createCarBootSale({...sale});
@@ -208,13 +217,34 @@ export class MemStorage implements IStorage {
     // Get coordinates based on the location
     const coords = this.getCoordinatesForLocation(sale.location);
     
+    // Make a clean object without spreading to avoid type issues
     const carBootSale: CarBootSale = {
-      ...sale,
       id,
-      latitude: coords?.latitude,
-      longitude: coords?.longitude,
+      name: sale.name,
+      location: sale.location,
+      address: sale.address,
+      dayOfWeek: sale.dayOfWeek,
+      startTime: sale.startTime,
+      endTime: sale.endTime,
+      carPrice: sale.carPrice,
+      vanPrice: sale.vanPrice,
+      freeParking: sale.freeParking,
+      parkingFee: sale.parkingFee ?? null,
+      organiserEmail: sale.organiserEmail,
+      organiserPhone: sale.organiserPhone,
+      latitude: coords ? coords.latitude : null,
+      longitude: coords ? coords.longitude : null,
       lastReminder: null,
       userId: null,
+      // New fields
+      hasCatering: sale.hasCatering ?? false,
+      petsAllowed: sale.petsAllowed ?? false,
+      venueType: sale.venueType ?? 'outdoor',
+      hasToilets: sale.hasToilets ?? false,
+      otherInfo: sale.otherInfo ?? null,
+      socialLink: sale.socialLink ?? null,
+      images: sale.images ?? [],
+      isPremium: sale.isPremium ?? false,
       createdAt: new Date()
     };
     

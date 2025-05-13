@@ -33,7 +33,9 @@ import { Separator } from "@/components/ui/separator";
 export default function ListingForm() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [freeParking, setFreeParking] = useState(false);
+  const [freeParking, setFreeParking] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   
   // Define form with zod validation
   const form = useForm<InsertCarBootSale>({
@@ -55,6 +57,15 @@ export default function ListingForm() {
       vanPrice: 15,
       freeParking: true,
       parkingFee: null,
+      // New fields
+      hasCatering: false,
+      petsAllowed: false,
+      venueType: "outdoor",
+      hasToilets: false,
+      otherInfo: "",
+      socialLink: "",
+      images: [],
+      isPremium: false,
       organiserEmail: "",
       organiserPhone: ""
     }
