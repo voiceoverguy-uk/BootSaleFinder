@@ -30,50 +30,50 @@ export default function ListingCard({ sale }: ListingCardProps) {
   };
 
   return (
-    <Card className="h-full overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
-      <div className="h-48 bg-gray-200 relative">
+    <Card className="h-full overflow-hidden border-0 hover:shadow-lg transition-all group rounded-xl">
+      <div className="h-52 bg-gray-200 relative">
         <img 
           src={getImageUrl(sale.name)}
           alt={sale.name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-in-out"
         />
         <div className="absolute top-3 right-3">
-          <Badge className="bg-primary/10 text-primary px-2 py-1 font-medium">
+          <Badge className="bg-white text-primary px-3 py-1 font-medium shadow-sm">
             {dayName}
           </Badge>
         </div>
       </div>
       
-      <CardContent className="p-4">
+      <CardContent className="p-5">
         <div className="flex justify-between items-start mb-2">
-          <h3 className="font-heading font-semibold text-lg">{sale.name}</h3>
+          <h3 className="font-heading font-semibold text-lg text-gray-900">{sale.name}</h3>
         </div>
         
-        <div className="flex items-center text-gray-500 mb-3">
-          <MapPin className="h-4 w-4 mr-2" />
+        <div className="flex items-center text-gray-500 mb-4">
+          <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
           <span className="text-sm truncate">{sale.address}</span>
         </div>
         
-        <div className="grid grid-cols-2 gap-2 mb-4">
+        <div className="grid grid-cols-2 gap-3 mb-5">
           <div className="flex items-center text-sm">
-            <Car className="h-4 w-4 mr-2 text-primary" />
+            <Car className="h-4 w-4 mr-2 text-primary flex-shrink-0" />
             <span>£{sale.carPrice.toFixed(2)} per car</span>
           </div>
           <div className="flex items-center text-sm">
-            <Truck className="h-4 w-4 mr-2 text-primary" />
+            <Truck className="h-4 w-4 mr-2 text-primary flex-shrink-0" />
             <span>£{sale.vanPrice.toFixed(2)} per van</span>
           </div>
           <div className="flex items-center text-sm">
-            <ParkingMeter className="h-4 w-4 mr-2 text-primary" />
+            <ParkingMeter className="h-4 w-4 mr-2 text-primary flex-shrink-0" />
             <span>{sale.freeParking ? "Free parking" : "Paid parking"}</span>
           </div>
           <div className="flex items-center text-sm">
-            <Clock className="h-4 w-4 mr-2 text-primary" />
+            <Clock className="h-4 w-4 mr-2 text-primary flex-shrink-0" />
             <span>{sale.startTime} - {sale.endTime}</span>
           </div>
         </div>
         
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center pt-3 border-t border-gray-100">
           {sale.distance !== undefined ? (
             <span className="text-sm text-gray-500">{sale.distance} miles away</span>
           ) : (
@@ -81,7 +81,9 @@ export default function ListingCard({ sale }: ListingCardProps) {
           )}
           
           <Link href={`/sale/${sale.id}`}>
-            <Button variant="link" className="text-primary p-0 h-auto">View details</Button>
+            <Button variant="link" className="text-primary p-0 h-auto font-medium">
+              View details
+            </Button>
           </Link>
         </div>
       </CardContent>

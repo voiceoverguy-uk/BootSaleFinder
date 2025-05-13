@@ -33,34 +33,34 @@ export default function Layout({ children }: LayoutProps) {
     <div className="min-h-screen flex flex-col bg-gray-50">
       {/* Header */}
       <header className="bg-white shadow-sm sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2">
+        <div className="container mx-auto px-4 py-5 flex justify-between items-center">
+          <Link href="/" className="flex items-center gap-3">
             <span className="text-primary text-2xl">
-              <Car />
+              <Car className="h-7 w-7" />
             </span>
             <h1 className="font-heading font-bold text-gray-900 text-xl md:text-2xl">
               CarBoot<span className="text-primary">Sale.com</span>
             </h1>
           </Link>
           
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link 
                 key={link.path} 
                 href={link.path}
-                className={`text-gray-900 hover:text-primary font-medium ${isActive(link.path) ? 'text-primary' : ''}`}
+                className={`text-gray-900 hover:text-primary font-medium text-sm uppercase tracking-wide transition-colors ${isActive(link.path) ? 'text-primary font-semibold' : ''}`}
               >
                 {link.label}
               </Link>
             ))}
           </nav>
           
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="hidden md:block text-gray-900 hover:text-primary font-medium">
+          <div className="flex items-center gap-4">
+            <Link href="/login" className="hidden md:block text-gray-900 hover:text-primary font-medium text-sm">
               Login
             </Link>
             <Link href="/signup">
-              <Button className="bg-primary hover:bg-primary/90 text-white">
+              <Button className="bg-primary hover:bg-primary/90 text-white rounded-full px-6">
                 Sign Up
               </Button>
             </Link>
