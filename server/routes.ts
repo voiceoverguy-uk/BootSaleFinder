@@ -4,8 +4,42 @@ import { storage } from "./storage";
 import { insertCarBootSaleSchema, searchParamsSchema } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod-validation-error";
+// Using global fetch() which is available in Node.js
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Weather API endpoint
+  app.get("/api/weather", async (req: Request, res: Response) => {
+    try {
+      const { location } = req.query;
+      
+      if (!location || typeof location !== 'string') {
+        return res.status(400).json({ message: "Location is required" });
+      }
+      
+      if (!process.env.OPENWEATHER_API_KEY) {
+        return res.status(500).json({ message: "Weather API key not configured" });
+      }
+      
+      const apiKey = process.env.OPENWEATHER_API_KEY;
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)},uk&appid=${apiKey}`;
+      
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ 
+          message: `Weather API error: ${response.status}`,
+          details: await response.text()
+        });
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Weather API error:", error);
+      res.status(500).json({ message: "Failed to fetch weather data" });
+    }
+  });
+  
   // API routes for car boot sales
   app.get("/api/car-boot-sales", async (req: Request, res: Response) => {
     try {

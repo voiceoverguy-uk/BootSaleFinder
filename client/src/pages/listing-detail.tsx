@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { 
   Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
-  Coffee, Dog, Cloud, Building, Info, Facebook, Instagram, AlertCircle
+  Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle
 } from "lucide-react";
+import { WeatherForecast } from "@/components/weather-forecast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -183,13 +184,10 @@ export default function ListingDetail() {
                     </ul>
                   </div>
                   
-                  <div className="bg-blue-50 rounded-lg p-4">
-                    <div className="flex items-center mb-2">
-                      <Cloud className="h-5 w-5 mr-2 text-blue-600" />
-                      <h2 className="font-heading text-lg font-semibold text-blue-700">Weather Forecast</h2>
-                    </div>
-                    <p className="text-sm text-blue-700">Coming soon: Weather forecast for {sale.location} on {capitalizeFirstLetter(sale.dayOfWeek)}s</p>
-                  </div>
+                  <WeatherForecast 
+                    location={sale.location}
+                    dayOfWeek={sale.dayOfWeek}
+                  />
                 </div>
                 
                 {sale.otherInfo && (
