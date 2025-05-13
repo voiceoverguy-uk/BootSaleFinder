@@ -164,17 +164,10 @@ export default function ListingForm() {
                       <FormItem>
                         <FormLabel>Town/City</FormLabel>
                         <FormControl>
-                          <GooglePlacesAutocomplete
+                          <LocationAutocomplete
                             value={field.value}
-                            onChange={(value, placeId, location) => {
-                              field.onChange(value);
-                              // If we have coordinates, update the address field with full details
-                              if (location) {
-                                console.log("Location selected:", value, location);
-                                // You could also populate the address field with the detailed location
-                              }
-                            }}
-                            placeholder="Start typing a location..."
+                            onChange={field.onChange}
+                            placeholder="Start typing a city name..."
                             required={true}
                           />
                         </FormControl>
