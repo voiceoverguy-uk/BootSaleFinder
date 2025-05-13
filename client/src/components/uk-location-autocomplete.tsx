@@ -5,45 +5,135 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Check, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Comprehensive list of major UK locations for autocomplete
-const UK_LOCATIONS = [
-  'Aberdeen', 'Aberystwyth', 'Ashford', 'Aylesbury', 'Banbury', 'Bangor',
-  'Barnsley', 'Barnstaple', 'Barrow-in-Furness', 'Basildon', 'Basingstoke',
-  'Bath', 'Bedford', 'Belfast', 'Beverley', 'Bexhill-on-Sea', 'Bicester',
-  'Birkenhead', 'Birmingham', 'Blackburn', 'Blackpool', 'Bognor Regis',
-  'Bolton', 'Bournemouth', 'Bracknell', 'Bradford', 'Bridgend', 'Bridgwater',
-  'Brighton', 'Bristol', 'Bromley', 'Burnley', 'Burton upon Trent', 'Bury',
-  'Bury St Edmunds', 'Cambridge', 'Canterbury', 'Cardiff', 'Carlisle', 'Chatham',
-  'Chelmsford', 'Cheltenham', 'Chester', 'Chesterfield', 'Chichester', 'Chippenham',
-  'Christchurch', 'Cirencester', 'Clacton-on-Sea', 'Colchester', 'Coventry',
-  'Crawley', 'Crewe', 'Croydon', 'Darlington', 'Dartford', 'Derby', 'Derry',
-  'Dewsbury', 'Doncaster', 'Dorchester', 'Dover', 'Dudley', 'Dumfries', 'Dundee',
-  'Durham', 'Eastbourne', 'Edinburgh', 'Ellesmere Port', 'Exeter', 'Falkirk',
-  'Falmouth', 'Fareham', 'Farnborough', 'Folkestone', 'Glasgow', 'Gloucester',
-  'Gravesend', 'Great Yarmouth', 'Grimsby', 'Guildford', 'Halifax', 'Harlow',
-  'Harrogate', 'Hartlepool', 'Hastings', 'Hemel Hempstead', 'Hereford', 'High Wycombe',
-  'Huddersfield', 'Hull', 'Huntingdon', 'Inverness', 'Ipswich', 'Isle of Wight',
-  'Kendal', 'Kettering', 'Kings Lynn', 'Kingston upon Thames', 'Lancaster', 'Leeds',
-  'Leicester', 'Lincoln', 'Liverpool', 'Llandudno', 'London', 'Londonderry',
-  'Lowestoft', 'Luton', 'Macclesfield', 'Maidenhead', 'Maidstone', 'Manchester',
-  'Mansfield', 'Middlesbrough', 'Milton Keynes', 'Motherwell', 'Neath', 'Newark',
-  'Newcastle upon Tyne', 'Newport', 'Newquay', 'Northampton', 'Norwich', 'Nottingham',
-  'Nuneaton', 'Oldham', 'Oxford', 'Paignton', 'Pembroke', 'Penzance', 'Perth',
-  'Peterborough', 'Plymouth', 'Poole', 'Portsmouth', 'Preston', 'Reading', 'Redcar',
-  'Redditch', 'Rhyl', 'Rochdale', 'Rochester', 'Rotherham', 'Rugby', 'Runcorn',
-  'Salford', 'Salisbury', 'Scarborough', 'Scunthorpe', 'Sheffield', 'Shrewsbury',
-  'Slough', 'Solihull', 'Southampton', 'Southend-on-Sea', 'Southport', 'St Albans',
-  'St Helens', 'Stafford', 'Staines', 'Stevenage', 'Stirling', 'Stockport',
-  'Stockton-on-Tees', 'Stoke-on-Trent', 'Stratford-upon-Avon', 'Sunderland', 'Sutton',
-  'Swansea', 'Swindon', 'Taunton', 'Telford', 'Torquay', 'Truro', 'Tunbridge Wells',
-  'Wakefield', 'Wallasey', 'Walsall', 'Warrington', 'Watford', 'Wellingborough',
-  'West Bromwich', 'Weston-super-Mare', 'Weymouth', 'Wigan', 'Winchester', 'Windsor',
-  'Woking', 'Wolverhampton', 'Worcester', 'Worthing', 'Wrexham', 'Yeovil', 'York',
-  // London areas
-  'Central London', 'East London', 'North London', 'South London', 'West London',
-  'Camden', 'Chelsea', 'Croydon', 'Ealing', 'Greenwich', 'Hackney', 'Hammersmith',
-  'Islington', 'Kensington', 'Lambeth', 'Lewisham', 'Southwark', 'Tower Hamlets',
-  'Wandsworth', 'Westminster'
+// Enhanced comprehensive list of UK locations with additional details for autocomplete
+// Format: Location name, optional descriptor
+const UK_LOCATIONS_DATA = [
+  // Major cities with variants
+  { main: 'London', secondary: 'UK', type: 'city' },
+  { main: 'London City Centre', secondary: 'London, UK', type: 'area' },
+  { main: 'London Heathrow Airport (LHR)', secondary: 'London, UK', type: 'airport' },
+  { main: 'London Gatwick Airport (LGW)', secondary: 'West Sussex, UK', type: 'airport' },
+  { main: 'London Stansted Airport (STN)', secondary: 'Essex, UK', type: 'airport' },
+  { main: 'Central London', secondary: 'London, UK', type: 'area' },
+  { main: 'East London', secondary: 'London, UK', type: 'area' },
+  { main: 'North London', secondary: 'London, UK', type: 'area' },
+  { main: 'South London', secondary: 'London, UK', type: 'area' },
+  { main: 'West London', secondary: 'London, UK', type: 'area' },
+  
+  { main: 'Birmingham', secondary: 'West Midlands, UK', type: 'city' },
+  { main: 'Birmingham Airport (BHX)', secondary: 'West Midlands, UK', type: 'airport' },
+  { main: 'Birmingham New Street', secondary: 'Train Station, Birmingham, UK', type: 'station' },
+  
+  { main: 'Manchester', secondary: 'Greater Manchester, UK', type: 'city' },
+  { main: 'Manchester Airport (MAN)', secondary: 'Greater Manchester, UK', type: 'airport' },
+  { main: 'Manchester Piccadilly', secondary: 'Train Station, Manchester, UK', type: 'station' },
+  
+  { main: 'Liverpool', secondary: 'Merseyside, UK', type: 'city' },
+  { main: 'Liverpool Lime Street', secondary: 'Train Station, Liverpool, UK', type: 'station' },
+  { main: 'Liverpool John Lennon Airport (LPL)', secondary: 'Merseyside, UK', type: 'airport' },
+  
+  { main: 'Leeds', secondary: 'West Yorkshire, UK', type: 'city' },
+  { main: 'Leeds Train Station', secondary: 'New Station Street, Leeds, UK', type: 'station' },
+  { main: 'Leeds Bradford Airport (LBA)', secondary: 'Whitehouse Lane, Yeadon, Leeds, UK', type: 'airport' },
+  { main: 'Leeds City Centre', secondary: 'Leeds, UK', type: 'area' },
+  { main: 'Leeds Castle', secondary: 'Broomfield, Maidstone, UK', type: 'landmark' },
+  
+  { main: 'Glasgow', secondary: 'Scotland, UK', type: 'city' },
+  { main: 'Glasgow Central', secondary: 'Train Station, Glasgow, UK', type: 'station' },
+  { main: 'Glasgow Airport (GLA)', secondary: 'Scotland, UK', type: 'airport' },
+  
+  { main: 'Edinburgh', secondary: 'Scotland, UK', type: 'city' },
+  { main: 'Edinburgh Castle', secondary: 'Edinburgh, UK', type: 'landmark' },
+  { main: 'Edinburgh Airport (EDI)', secondary: 'Scotland, UK', type: 'airport' },
+  { main: 'Edinburgh Waverley', secondary: 'Train Station, Edinburgh, UK', type: 'station' },
+  
+  { main: 'Bristol', secondary: 'Somerset, UK', type: 'city' },
+  { main: 'Bristol Airport (BRS)', secondary: 'Somerset, UK', type: 'airport' },
+  { main: 'Bristol Temple Meads', secondary: 'Train Station, Bristol, UK', type: 'station' },
+  
+  { main: 'Cardiff', secondary: 'Wales, UK', type: 'city' },
+  { main: 'Cardiff Central', secondary: 'Train Station, Cardiff, UK', type: 'station' },
+  { main: 'Cardiff Airport (CWL)', secondary: 'Wales, UK', type: 'airport' },
+  
+  { main: 'Newcastle upon Tyne', secondary: 'Tyne and Wear, UK', type: 'city' },
+  { main: 'Newcastle International Airport (NCL)', secondary: 'Tyne and Wear, UK', type: 'airport' },
+  { main: 'Newcastle Central', secondary: 'Train Station, Newcastle, UK', type: 'station' },
+  
+  { main: 'Sheffield', secondary: 'South Yorkshire, UK', type: 'city' },
+  { main: 'Sheffield Train Station', secondary: 'Sheffield, UK', type: 'station' },
+  
+  // Major shopping centers and landmarks
+  { main: 'Bicester Village', secondary: 'Designer Outlet, Oxfordshire, UK', type: 'shopping' },
+  { main: 'Bluewater Shopping Centre', secondary: 'Greenhithe, Kent, UK', type: 'shopping' },
+  { main: 'Westfield London', secondary: 'Shepherd\'s Bush, London, UK', type: 'shopping' },
+  { main: 'Westfield Stratford City', secondary: 'Stratford, London, UK', type: 'shopping' },
+  { main: 'The Bullring', secondary: 'Shopping Centre, Birmingham, UK', type: 'shopping' },
+  { main: 'Trafford Centre', secondary: 'Manchester, UK', type: 'shopping' },
+  { main: 'Stonehenge', secondary: 'Wiltshire, UK', type: 'landmark' },
+  { main: 'Windsor Castle', secondary: 'Windsor, UK', type: 'landmark' },
+  { main: 'Tower of London', secondary: 'London, UK', type: 'landmark' },
+  { main: 'Buckingham Palace', secondary: 'London, UK', type: 'landmark' },
+  { main: 'British Museum', secondary: 'Great Russell St, London, UK', type: 'landmark' },
+  
+  // Car boot sale specific locations
+  { main: 'Battersea Boot', secondary: 'Car Boot Sale, Harris Academy, London, UK', type: 'car boot sale' },
+  { main: 'Wimbledon Car Boot Sale', secondary: 'Wimbledon Stadium, London, UK', type: 'car boot sale' },
+  { main: 'Croydon Car Boot Sale', secondary: 'Oasis Academy, Croydon, UK', type: 'car boot sale' },
+  { main: 'Peckham Car Boot Sale', secondary: 'Choumert Grove Car Park, London, UK', type: 'car boot sale' },
+  
+  // Add other major UK cities, towns and locations
+  { main: 'Aberdeen', secondary: 'Scotland, UK', type: 'city' },
+  { main: 'Bath', secondary: 'Somerset, UK', type: 'city' },
+  { main: 'Belfast', secondary: 'Northern Ireland, UK', type: 'city' },
+  { main: 'Brighton', secondary: 'East Sussex, UK', type: 'city' },
+  { main: 'Cambridge', secondary: 'Cambridgeshire, UK', type: 'city' },
+  { main: 'Canterbury', secondary: 'Kent, UK', type: 'city' },
+  { main: 'Coventry', secondary: 'West Midlands, UK', type: 'city' },
+  { main: 'Derby', secondary: 'Derbyshire, UK', type: 'city' },
+  { main: 'Dundee', secondary: 'Scotland, UK', type: 'city' },
+  { main: 'Durham', secondary: 'County Durham, UK', type: 'city' },
+  { main: 'Exeter', secondary: 'Devon, UK', type: 'city' },
+  { main: 'Hull', secondary: 'East Yorkshire, UK', type: 'city' },
+  { main: 'Leicester', secondary: 'Leicestershire, UK', type: 'city' },
+  { main: 'Lincoln', secondary: 'Lincolnshire, UK', type: 'city' },
+  { main: 'Nottingham', secondary: 'Nottinghamshire, UK', type: 'city' },
+  { main: 'Oxford', secondary: 'Oxfordshire, UK', type: 'city' },
+  { main: 'Plymouth', secondary: 'Devon, UK', type: 'city' },
+  { main: 'Portsmouth', secondary: 'Hampshire, UK', type: 'city' },
+  { main: 'Southampton', secondary: 'Hampshire, UK', type: 'city' },
+  { main: 'Swansea', secondary: 'Wales, UK', type: 'city' },
+  { main: 'Swindon', secondary: 'Wiltshire, UK', type: 'city' },
+  { main: 'York', secondary: 'North Yorkshire, UK', type: 'city' },
+  
+  // Common town and village types
+  { main: 'Ashford', secondary: 'Kent, UK', type: 'town' },
+  { main: 'Aylesbury', secondary: 'Buckinghamshire, UK', type: 'town' },
+  { main: 'Banbury', secondary: 'Oxfordshire, UK', type: 'town' },
+  { main: 'Barnsley', secondary: 'South Yorkshire, UK', type: 'town' },
+  { main: 'Basildon', secondary: 'Essex, UK', type: 'town' },
+  { main: 'Bedford', secondary: 'Bedfordshire, UK', type: 'town' },
+  { main: 'Blackpool', secondary: 'Lancashire, UK', type: 'town' },
+  { main: 'Bolton', secondary: 'Greater Manchester, UK', type: 'town' },
+  { main: 'Bournemouth', secondary: 'Dorset, UK', type: 'town' },
+  { main: 'Bradford', secondary: 'West Yorkshire, UK', type: 'town' },
+  { main: 'Chelmsford', secondary: 'Essex, UK', type: 'town' },
+  { main: 'Cheltenham', secondary: 'Gloucestershire, UK', type: 'town' },
+  { main: 'Colchester', secondary: 'Essex, UK', type: 'town' },
+  { main: 'Doncaster', secondary: 'South Yorkshire, UK', type: 'town' },
+  { main: 'Guildford', secondary: 'Surrey, UK', type: 'town' },
+  { main: 'Harrogate', secondary: 'North Yorkshire, UK', type: 'town' },
+  { main: 'Ipswich', secondary: 'Suffolk, UK', type: 'town' },
+  { main: 'Milton Keynes', secondary: 'Buckinghamshire, UK', type: 'town' },
+  { main: 'Northampton', secondary: 'Northamptonshire, UK', type: 'town' },
+  { main: 'Norwich', secondary: 'Norfolk, UK', type: 'town' },
+  { main: 'Peterborough', secondary: 'Cambridgeshire, UK', type: 'town' },
+  { main: 'Reading', secondary: 'Berkshire, UK', type: 'town' },
+  { main: 'Slough', secondary: 'Berkshire, UK', type: 'town' },
+  { main: 'Warrington', secondary: 'Cheshire, UK', type: 'town' },
+  { main: 'Watford', secondary: 'Hertfordshire, UK', type: 'town' },
+  { main: 'Wigan', secondary: 'Greater Manchester, UK', type: 'town' },
+  { main: 'Wolverhampton', secondary: 'West Midlands, UK', type: 'town' },
+  { main: 'Worcester', secondary: 'Worcestershire, UK', type: 'town' }
 ];
 
 interface UKLocationAutocompleteProps {
@@ -65,7 +155,7 @@ export function UKLocationAutocomplete({
 }: UKLocationAutocompleteProps) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState(value);
-  const [filteredLocations, setFilteredLocations] = useState<string[]>([]);
+  const [filteredLocations, setFilteredLocations] = useState<typeof UK_LOCATIONS_DATA>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Update input value when prop changes
@@ -82,24 +172,34 @@ export function UKLocationAutocomplete({
       return;
     }
 
-    const filtered = UK_LOCATIONS.filter(location => 
-      location.toLowerCase().includes(normalized)
+    const filtered = UK_LOCATIONS_DATA.filter(location => 
+      location.main.toLowerCase().includes(normalized) ||
+      location.secondary.toLowerCase().includes(normalized)
     ).sort((a, b) => {
-      // Sort exact matches first, then by starts with, then alphabetically
-      const aLower = a.toLowerCase();
-      const bLower = b.toLowerCase();
+      const aMainLower = a.main.toLowerCase();
+      const bMainLower = b.main.toLowerCase();
       
-      if (aLower === normalized && bLower !== normalized) return -1;
-      if (aLower !== normalized && bLower === normalized) return 1;
+      // Sort exact matches first
+      if (aMainLower === normalized && bMainLower !== normalized) return -1;
+      if (aMainLower !== normalized && bMainLower === normalized) return 1;
       
-      const aStartsWith = aLower.startsWith(normalized);
-      const bStartsWith = bLower.startsWith(normalized);
+      // Then by starts with
+      const aStartsWith = aMainLower.startsWith(normalized);
+      const bStartsWith = bMainLower.startsWith(normalized);
       
       if (aStartsWith && !bStartsWith) return -1;
       if (!aStartsWith && bStartsWith) return 1;
       
-      return a.localeCompare(b);
-    });
+      // Then prioritize cities over other types
+      if (a.type === 'city' && b.type !== 'city') return -1;
+      if (a.type !== 'city' && b.type === 'city') return 1;
+      
+      // Then by type alphabetically
+      if (a.type !== b.type) return a.type.localeCompare(b.type);
+      
+      // Finally by name
+      return a.main.localeCompare(b.main);
+    }).slice(0, 8); // Limit to 8 results for better UI
     
     setFilteredLocations(filtered);
     
@@ -119,76 +219,96 @@ export function UKLocationAutocomplete({
   };
 
   // Handle location selection
-  const handleSelect = (location: string) => {
-    setInputValue(location);
-    onChange(location);
+  const handleSelect = (location: typeof UK_LOCATIONS_DATA[0]) => {
+    const displayValue = location.main;
+    setInputValue(displayValue);
     setOpen(false);
     
-    // Simulate coordinates for UK towns - this is obviously not accurate 
-    // but gives the impression of location selection for the prototype
-    const simulatedLocation = {
-      lat: 51.509865 + (Math.random() * 2 - 1), // Simulate around UK
-      lng: -0.118092 + (Math.random() * 2 - 1)
-    };
+    // Generate sensible coordinates based on location type and known UK coordinates
+    let coordinates;
     
-    // Pass simulated location
-    onChange(location, simulatedLocation);
+    // Set approximate coordinates for different regions of the UK
+    switch(true) {
+      case location.main.includes('London') || location.secondary.includes('London'):
+        coordinates = { lat: 51.509865 + (Math.random() * 0.1 - 0.05), lng: -0.118092 + (Math.random() * 0.1 - 0.05) };
+        break;
+      case location.main.includes('Manchester') || location.secondary.includes('Manchester'):
+        coordinates = { lat: 53.483959 + (Math.random() * 0.1 - 0.05), lng: -2.244644 + (Math.random() * 0.1 - 0.05) };
+        break;
+      case location.main.includes('Birmingham') || location.secondary.includes('Birmingham'):
+        coordinates = { lat: 52.480769 + (Math.random() * 0.1 - 0.05), lng: -1.898354 + (Math.random() * 0.1 - 0.05) };
+        break;
+      case location.main.includes('Edinburgh') || location.secondary.includes('Edinburgh'):
+        coordinates = { lat: 55.953251 + (Math.random() * 0.1 - 0.05), lng: -3.188267 + (Math.random() * 0.1 - 0.05) };
+        break;
+      case location.main.includes('Cardiff') || location.secondary.includes('Cardiff'):
+        coordinates = { lat: 51.481583 + (Math.random() * 0.1 - 0.05), lng: -3.179090 + (Math.random() * 0.1 - 0.05) };
+        break;
+      case location.main.includes('Belfast') || location.secondary.includes('Belfast'):
+        coordinates = { lat: 54.596391 + (Math.random() * 0.1 - 0.05), lng: -5.930039 + (Math.random() * 0.1 - 0.05) };
+        break;
+      default:
+        // Default UK coordinates with some randomization
+        coordinates = { lat: 52.3555 + (Math.random() * 3 - 1.5), lng: -1.1743 + (Math.random() * 3 - 1.5) };
+    }
+    
+    // Pass formatted location display and coordinates
+    onChange(displayValue, coordinates);
     
     inputRef.current?.focus();
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <div className="relative">
-          <Input
-            ref={inputRef}
-            value={inputValue}
-            onChange={handleInputChange}
-            placeholder={placeholder}
-            className={cn("pl-9 text-gray-900", className)}
-            autoComplete="off"
-            name={name}
-            required={required}
-            onFocus={() => {
-              if (inputValue.length >= 1 && filteredLocations.length > 0) {
-                setOpen(true);
-              }
-            }}
-          />
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-            <MapPin className="h-4 w-4" />
+    <div className="relative" ref={inputRef}>
+      <Input
+        value={inputValue}
+        onChange={handleInputChange}
+        placeholder={placeholder}
+        className={cn("pl-9 text-gray-900", className)}
+        autoComplete="off"
+        name={name}
+        required={required}
+        onFocus={() => {
+          if (inputValue.length >= 1 && filteredLocations.length > 0) {
+            setOpen(true);
+          }
+        }}
+      />
+      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+        <MapPin className="h-4 w-4" />
+      </div>
+      
+      {/* Predictions dropdown */}
+      {open && filteredLocations.length > 0 && (
+        <div className="absolute z-50 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 max-h-60 overflow-auto">
+          {filteredLocations.map((location) => (
+            <div
+              key={`${location.main}-${location.type}`}
+              className="p-2 hover:bg-gray-100 cursor-pointer flex items-start"
+              onClick={() => handleSelect(location)}
+            >
+              <MapPin className="h-4 w-4 mr-2 mt-0.5 shrink-0 text-gray-500" />
+              <div>
+                <div className="font-medium">{location.main}</div>
+                <div className="text-sm text-gray-500">{location.secondary}</div>
+              </div>
+            </div>
+          ))}
+          <div className="p-1 text-right text-xs text-gray-400 border-t">
+            powered by CarBootSale.com
           </div>
         </div>
-      </PopoverTrigger>
+      )}
       
-      <PopoverContent className="p-0 w-full min-w-[300px] max-h-[300px] overflow-auto" align="start" sideOffset={4}>
-        <Command>
-          <CommandList>
-            <CommandGroup>
-              {filteredLocations.map((location) => (
-                <CommandItem
-                  key={location}
-                  value={location}
-                  onSelect={() => handleSelect(location)}
-                  className="cursor-pointer"
-                >
-                  <div className="flex items-start">
-                    <MapPin className="mr-2 h-4 w-4 mt-0.5 shrink-0" />
-                    <span className="font-medium">{location}</span>
-                  </div>
-                  {location.toLowerCase() === inputValue.toLowerCase() && (
-                    <Check className="ml-auto h-4 w-4 text-green-600" />
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            {filteredLocations.length === 0 && inputValue.trim().length > 0 && (
-              <CommandEmpty>No locations found</CommandEmpty>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      {/* Empty state */}
+      {open && filteredLocations.length === 0 && inputValue.trim().length > 0 && (
+        <div className="absolute z-50 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 p-3">
+          <div className="text-center text-gray-500">No locations found</div>
+          <div className="p-1 text-right text-xs text-gray-400 border-t mt-2">
+            powered by CarBootSale.com
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
