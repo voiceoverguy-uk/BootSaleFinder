@@ -14,7 +14,7 @@ import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplet
 // Form schema
 const formSchema = z.object({
   location: z.string().min(2, "Location is required"),
-  radius: z.number().min(1).max(50),
+  radius: z.number().min(1).max(100),
   dayOfWeek: z.string().optional(),
   date: z.string().optional(),
 });
@@ -136,7 +136,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                   <FormControl>
                     <Slider
                       min={1}
-                      max={50}
+                      max={100}
                       step={1}
                       value={[field.value]}
                       onValueChange={(values) => {
