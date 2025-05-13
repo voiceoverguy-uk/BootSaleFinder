@@ -50,6 +50,9 @@ export const carBootSales = pgTable("car_boot_sales", {
   // Contact info
   organiserEmail: text("organiser_email").notNull(),
   organiserPhone: text("organiser_phone").notNull(),
+  // Contact display preferences
+  showEmail: boolean("show_email").default(true),
+  showPhone: boolean("show_phone").default(true),
   // Location and tracking data
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
@@ -106,6 +109,8 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   socialLink: z.string().optional(),
   images: z.array(z.string()).default([]).optional(),
   isPremium: z.boolean().default(false).optional(),
+  showEmail: z.boolean().default(true).optional(),
+  showPhone: z.boolean().default(true).optional(),
 });
 
 // Custom type for search parameters

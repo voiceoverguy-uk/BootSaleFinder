@@ -40,17 +40,51 @@ export function ImageUpload({
 
   // Process selected files
   const processFiles = (files: FileList) => {
+    const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB limit
+    
     Array.from(files).forEach(file => {
-      if (!file.type.match('image.*')) return;
+      // Check file type
+      if (!file.type.match('image.*')) {
+        console.log('Rejected file: not an image', file.type);
+        return;
+      }
+      
+      // Check file size
+      if (file.size > MAX_FILE_SIZE) {
+        alert(`Image "${file.name}" exceeds the 2MB size limit. Please compress your image and try again.`);
+        console.log('Rejected file: too large', file.size);
+        return;
+      }
+      
+      console.log('Processing image:', file.name, 'Size:', (file.size / 1024).toFixed(2) + 'KB', 'Type:', file.type);
       
       const reader = new FileReader();
+      
       reader.onload = (e) => {
         if (e.target?.result) {
-          const newImages = [...images, e.target.result.toString()];
-          setImages(newImages);
-          onImagesChange(newImages);
+          try {
+            // Get result as string
+            const dataUrl = e.target.result.toString();
+            // Ensure it's not too large for the database
+            if (dataUrl.length > 500000) {
+              alert('Image is too large after processing. Please use a smaller or more compressed image.');
+              return;
+            }
+            
+            const newImages = [...images, dataUrl];
+            setImages(newImages);
+            onImagesChange(newImages);
+            console.log('Image added successfully');
+          } catch (error) {
+            console.error('Error processing image:', error);
+          }
         }
       };
+      
+      reader.onerror = (error) => {
+        console.error('Error reading file:', error);
+      };
+      
       reader.readAsDataURL(file);
     });
   };

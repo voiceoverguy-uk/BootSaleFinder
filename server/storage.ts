@@ -183,7 +183,9 @@ export class MemStorage implements IStorage {
         otherInfo: i % 2 === 0 ? "Gates open 30 minutes before the event starts. Cash only." : undefined,
         socialLink: i % 3 === 0 ? "https://facebook.com/carbootsale" : undefined,
         images: [],
-        isPremium: i === 0 || i === 3 // Make a couple of listings premium
+        isPremium: i === 0 || i === 3, // Make a couple of listings premium
+        showEmail: i % 3 !== 0, // Some listings won't show email
+        showPhone: i % 4 !== 0  // Some listings won't show phone
       };
       
       this.createCarBootSale({...sale});
@@ -262,6 +264,9 @@ export class MemStorage implements IStorage {
       socialLink: sale.socialLink ?? null,
       images: sale.images ?? [],
       isPremium: sale.isPremium ?? false,
+      // Contact display preferences
+      showEmail: sale.showEmail ?? true,
+      showPhone: sale.showPhone ?? true,
       // Confirmation fields
       isConfirmed: false,
       confirmationSent: false,
