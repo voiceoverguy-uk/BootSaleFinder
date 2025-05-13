@@ -184,13 +184,13 @@ export default function ListingForm() {
                                 setCoordinates(location);
                               }
                             }}
-                            placeholder="Start typing a location..."
+                            placeholder="Enter town or city name..."
                             required={true}
-                            searchMode="establishment"
+                            searchMode="locality"
                           />
                         </FormControl>
                         <FormDescription>
-                          The main location of your car boot sale
+                          The main town or city where your car boot sale is located
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -207,13 +207,13 @@ export default function ListingForm() {
                           <GooglePlacesAutocomplete
                             value={field.value}
                             onChange={(value: string) => field.onChange(value)}
-                            placeholder="Full address or postcode"
+                            placeholder="Enter specific address or postcode..."
                             required={true}
                             searchMode="address"
                           />
                         </FormControl>
                         <FormDescription>
-                          The specific address where your sale takes place
+                          Specific location including street name, venue, or postcode
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

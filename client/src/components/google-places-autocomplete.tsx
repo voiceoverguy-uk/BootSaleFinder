@@ -138,9 +138,14 @@ export function GooglePlacesAutocomplete({
         // Merge with our base options
         options = { ...options, ...localityAutocompleteOptions };
       } else if (searchMode === 'address') {
-        // For precise addresses
-        types = ['address'];
-        options.types = types;
+        // For precise addresses, postcodes, and specific locations
+        // Not setting types array to allow more flexible results
+        // This allows postcodes, specific addresses, and more granular locations
+        options = {
+          ...options,
+          componentRestrictions: { country: 'uk' },
+          strictBounds: false
+        };
       } else {
         // Default - establishments like venues, parks, etc.
         types = ['establishment'];
@@ -179,9 +184,10 @@ export function GooglePlacesAutocomplete({
         // Detect locality/city for improved analytics
         let isLocality = false;
         if (place.types && Array.isArray(place.types)) {
-          isLocality = place.types.some(type => 
-            ['locality', 'postal_town', 'administrative_area_level_2', 'administrative_area_level_1'].includes(type)
-          );
+          const localityTypes = ['locality', 'postal_town', 'administrative_area_level_2', 'administrative_area_level_1'];
+          isLocality = place.types.some(function(type) {
+            return localityTypes.includes(type);
+          });
           console.log(`Is this place a locality/city/region? ${isLocality}`);
         }
         
