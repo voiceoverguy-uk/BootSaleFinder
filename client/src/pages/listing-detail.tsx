@@ -48,24 +48,35 @@ export default function ListingDetail() {
         ) : sale ? (
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-              {/* Header image - show premium badge and the first image if available */}
-              <div className="h-64 bg-gray-300 relative">
-                <img 
-                  src={sale.images && sale.images.length > 0 
-                    ? sale.images[0] 
-                    : "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=1400&h=500&q=80"} 
-                  alt={sale.name} 
-                  className="w-full h-full object-cover" 
-                />
-                <div className="absolute top-4 right-4 flex flex-col gap-2">
-                  <Badge className="bg-primary text-white text-sm px-3 py-1">
-                    {capitalizeFirstLetter(sale.dayOfWeek)}
-                  </Badge>
-                  {sale.isPremium && (
-                    <Badge className="bg-amber-500 text-white text-sm px-3 py-1">
-                      Premium
+              {/* Header with image and weather side by side */}
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                {/* Main image - preserve aspect ratio without cropping */}
+                <div className="md:col-span-3 bg-gray-100 relative flex items-center justify-center overflow-hidden">
+                  <img 
+                    src={sale.images && sale.images.length > 0 
+                      ? sale.images[0] 
+                      : "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=1400&h=500&q=80"} 
+                    alt={sale.name} 
+                    className="max-w-full max-h-[500px] object-contain" 
+                  />
+                  <div className="absolute top-4 left-4 flex flex-col gap-2">
+                    <Badge className="bg-primary text-white text-sm px-3 py-1">
+                      {capitalizeFirstLetter(sale.dayOfWeek)}
                     </Badge>
-                  )}
+                    {sale.isPremium && (
+                      <Badge className="bg-amber-500 text-white text-sm px-3 py-1">
+                        Premium
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Weather forecast */}
+                <div className="md:col-span-2">
+                  <WeatherForecast 
+                    location={sale.location}
+                    dayOfWeek={sale.dayOfWeek}
+                  />
                 </div>
               </div>
               
@@ -73,9 +84,9 @@ export default function ListingDetail() {
               {sale.images && sale.images.length > 1 && (
                 <div className="p-4 bg-gray-100">
                   <h3 className="font-heading text-sm font-medium mb-2 text-gray-700">More Photos</h3>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                     {sale.images.slice(1).map((image, i) => (
-                      <div key={i} className="h-16 w-full rounded overflow-hidden">
+                      <div key={i} className="h-24 w-full rounded overflow-hidden">
                         <img src={image} alt={`${sale.name} photo ${i+2}`} className="h-full w-full object-cover" />
                       </div>
                     ))}
@@ -173,13 +184,7 @@ export default function ListingDetail() {
                   </div>
                 </div>
 
-                {/* Weather Forecast - More prominently displayed */}
-                <div className="mb-8">
-                  <WeatherForecast 
-                    location={sale.location}
-                    dayOfWeek={sale.dayOfWeek}
-                  />
-                </div>
+                {/* Weather Forecast is now displayed next to the image */}
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>

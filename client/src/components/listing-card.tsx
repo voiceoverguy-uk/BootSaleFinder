@@ -14,26 +14,30 @@ export default function ListingCard({ sale }: ListingCardProps) {
   // Convert day name to proper case
   const dayName = capitalizeFirstLetter(sale.dayOfWeek);
   
-  // Helper function to get an appropriate image for display
-  const getImageUrl = (name: string) => {
-    // For a real app, this would use actual images from the listing
-    // But for now, we'll use placeholder images based on the name
-    const imageUrls = [
-      "https://pixabay.com/get/g99914916887558bab682f911cccf8c3ac17ff3b50ff1b93e7f70ed3f287982cbd0175cf190833734f5d8611489b6555f7be06b055ae2ee281fbd039878e1ac34_1280.jpg",
-      "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80",
-      "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80"
-    ];
+  // Get the image for this listing - either uploaded by user or fallback
+  const getListingImage = () => {
+    // If the sale has images, use the first one
+    if (sale.images && sale.images.length > 0) {
+      return sale.images[0];
+    }
     
-    // Use a hash of the name to pick a consistent image
-    const index = name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) % imageUrls.length;
-    return imageUrls[index];
+    // Otherwise, use a default/fallback image based on venue type
+    const defaultImageUrl = "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80";
+    
+    if (sale.venueType === 'indoor') {
+      return "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80";
+    } else if (sale.venueType === 'outdoor') {
+      return "https://pixabay.com/get/g99914916887558bab682f911cccf8c3ac17ff3b50ff1b93e7f70ed3f287982cbd0175cf190833734f5d8611489b6555f7be06b055ae2ee281fbd039878e1ac34_1280.jpg";
+    }
+    
+    return defaultImageUrl;
   };
 
   return (
     <Card className="h-full overflow-hidden border-0 hover:shadow-lg transition-all group rounded-xl">
       <div className="h-52 bg-gray-200 relative">
         <img 
-          src={getImageUrl(sale.name)}
+          src={getListingImage()}
           alt={sale.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-in-out"
         />
