@@ -155,7 +155,8 @@ export class MemStorage implements IStorage {
       {name: "Headingley Community Boot Sale", location: "Leeds", address: "St Michael's Lane, Leeds, LS6 3BR", day: "wednesday"},
       {name: "Manchester Market Car Boot", location: "Manchester", address: "Cheetham Hill Road, Manchester, M8 0SJ", day: "saturday"},
       {name: "London Fields Car Boot", location: "London", address: "Richmond Road, London, E8 3QN", day: "sunday"},
-      {name: "Birmingham City Boot Fair", location: "Birmingham", address: "High Street, Birmingham, B4 7SL", day: "friday"}
+      {name: "Birmingham City Boot Fair", location: "Birmingham", address: "High Street, Birmingham, B4 7SL", day: "friday"},
+      {name: "Wakefield Community Car Boot", location: "Wakefield", address: "Thornes Park, Wakefield, WF2 8QQ", day: "saturday"}
     ];
     
     locations.forEach((loc, i) => {
@@ -296,6 +297,7 @@ export class MemStorage implements IStorage {
     dayOfWeek?: string,
     date?: string
   ): Promise<CarBootSale[]> {
+    // Start with all results
     let results = Array.from(this.carBootSales.values());
     
     // If location provided, filter by distance
@@ -303,21 +305,41 @@ export class MemStorage implements IStorage {
       const coords = this.getCoordinatesForLocation(location);
       
       if (coords) {
-        results = results.filter(sale => {
-          if (!sale.latitude || !sale.longitude) return false;
-          
-          const distance = this.calculateDistance(
-            coords.latitude,
-            coords.longitude,
-            sale.latitude,
-            sale.longitude
-          );
-          
-          // Add a distance property for displaying in UI
-          (sale as any).distance = parseFloat(distance.toFixed(1));
-          
-          return distance <= radius;
+        console.log(`Searching near ${location} with coordinates: ${coords.latitude}, ${coords.longitude}, radius: ${radius} miles`);
+        
+        // First compute distances for all sales
+        results.forEach(sale => {
+          if (sale.latitude && sale.longitude) {
+            const distance = this.calculateDistance(
+              coords.latitude,
+              coords.longitude,
+              sale.latitude,
+              sale.longitude
+            );
+            
+            // Add a distance property for displaying in UI
+            (sale as any).distance = parseFloat(distance.toFixed(1));
+          } else {
+            // For sales without coordinates, set a very large distance
+            (sale as any).distance = 9999;
+          }
         });
+        
+        // Then apply the radius filter
+        results = results.filter(sale => {
+          const distance = (sale as any).distance;
+          const withinRadius = distance <= radius;
+          
+          if (!withinRadius) {
+            console.log(`Filtering out "${sale.name}" - distance: ${distance} miles (${location} → ${sale.location})`);
+          }
+          
+          return withinRadius;
+        });
+        
+        console.log(`Found ${results.length} results within ${radius} miles of ${location}`);
+      } else {
+        console.log(`Warning: No coordinates found for location "${location}"`);
       }
     }
     
@@ -334,6 +356,15 @@ export class MemStorage implements IStorage {
       results = results.filter(sale => 
         sale.dayOfWeek.toLowerCase() === dayOfWeek
       );
+    }
+    
+    // Sort results by distance if we have that information
+    if (location) {
+      results.sort((a, b) => {
+        const distA = (a as any).distance || 9999;
+        const distB = (b as any).distance || 9999;
+        return distA - distB;
+      });
     }
     
     return results;
