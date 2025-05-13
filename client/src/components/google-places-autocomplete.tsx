@@ -113,15 +113,30 @@ export function GooglePlacesAutocomplete({
       let types: string[] = [];
       let options: any = {
         componentRestrictions: { country: 'uk' },
-        fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components']
+        fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components', 'types']
       };
       
       // Set appropriate types based on search mode
       if (searchMode === 'locality') {
         // For homepage - prioritize cities, towns, and districts
         types = ['(cities)'];
-        // Configure autocomplete to bias toward localities
+        // Configure autocomplete to bias toward localities like Rightmove
         options.types = types;
+        
+        // Set autocomplete options to prioritize localities over smaller places
+        const localityAutocompleteOptions = {
+          strictBounds: false,
+          // These types will prioritize higher-level geographic entities
+          types: [
+            'locality',             // Cities, towns
+            'postal_town',          // UK postal towns
+            'administrative_area_level_2', // Counties, districts
+            'administrative_area_level_1'  // States, provinces, regions
+          ]
+        };
+        
+        // Merge with our base options
+        options = { ...options, ...localityAutocompleteOptions };
       } else if (searchMode === 'address') {
         // For precise addresses
         types = ['address'];
@@ -140,7 +155,12 @@ export function GooglePlacesAutocomplete({
       // Add listener for place selection
       const listener = autocompleteRef.current.addListener('place_changed', () => {
         const place = autocompleteRef.current.getPlace();
+        
+        // Log place details for debugging including the types
         console.log('Place selected:', place);
+        if (place.types) {
+          console.log('Place types:', place.types);
+        }
         
         if (!place.geometry) {
           console.error('No geometry found for selected place');
@@ -155,6 +175,15 @@ export function GooglePlacesAutocomplete({
         };
         
         const address = place.formatted_address || place.name || '';
+        
+        // Detect locality/city for improved analytics
+        let isLocality = false;
+        if (place.types && Array.isArray(place.types)) {
+          isLocality = place.types.some(type => 
+            ['locality', 'postal_town', 'administrative_area_level_2', 'administrative_area_level_1'].includes(type)
+          );
+          console.log(`Is this place a locality/city/region? ${isLocality}`);
+        }
         
         // Update internal state and parent component
         setInputValue(address);

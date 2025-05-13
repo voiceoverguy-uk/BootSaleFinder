@@ -186,6 +186,7 @@ export default function ListingForm() {
                             }}
                             placeholder="Start typing a location..."
                             required={true}
+                            searchMode="establishment"
                           />
                         </FormControl>
                         <FormDescription>
@@ -203,9 +204,12 @@ export default function ListingForm() {
                       <FormItem>
                         <FormLabel>Full Address</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="Full address or postcode" 
-                            {...field} 
+                          <GooglePlacesAutocomplete
+                            value={field.value}
+                            onChange={(value: string) => field.onChange(value)}
+                            placeholder="Full address or postcode"
+                            required={true}
+                            searchMode="address"
                           />
                         </FormControl>
                         <FormDescription>

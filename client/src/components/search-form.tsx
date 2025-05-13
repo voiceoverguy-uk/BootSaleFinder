@@ -78,6 +78,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                       onChange={(value: string) => field.onChange(value)}
                       placeholder="Where are you looking?"
                       required={true}
+                      searchMode="locality"
                     />
                   </FormControl>
                 </FormItem>
