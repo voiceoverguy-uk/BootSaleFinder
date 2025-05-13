@@ -21,7 +21,7 @@ export default function Home() {
         <div 
           className="relative text-white bg-cover bg-center h-[650px] flex items-center justify-center" 
           style={{ 
-            backgroundImage: "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=1080&q=80')",
+            backgroundImage: "linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('https://images.unsplash.com/photo-1580979222901-15d608c975bf?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=1080&q=80')",
             backgroundPosition: "center center",
             backgroundSize: "cover"
           }}
