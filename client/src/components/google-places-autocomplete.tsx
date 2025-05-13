@@ -81,20 +81,18 @@ export function GooglePlacesAutocomplete({
         script.async = true;
         script.defer = true;
         document.head.appendChild(script);
-
-        return () => {
-          // Clean up
-          if (script.parentNode) {
-            script.parentNode.removeChild(script);
-          }
-          window.initGoogleMapsCallback = undefined as any;
-        };
       } catch (error) {
         console.error('Failed to load Google Maps API:', error);
       }
     };
 
     fetchApiKey();
+
+    // Clean up function
+    return () => {
+      // Setting to undefined is safer than using delete in TypeScript
+      window.initGoogleMapsCallback = undefined as any;
+    };
   }, []);
 
   // Initialize services when Google is loaded

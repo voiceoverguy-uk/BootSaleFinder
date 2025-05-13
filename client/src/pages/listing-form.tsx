@@ -38,6 +38,7 @@ export default function ListingForm() {
   const [freeParking, setFreeParking] = useState(true);
   const [isPremium, setIsPremium] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   
   // Define form with zod validation
   const form = useForm<InsertCarBootSale>({
@@ -108,7 +109,16 @@ export default function ListingForm() {
   
   // Handle form submission
   const onSubmit = (data: InsertCarBootSale) => {
-    mutation.mutate(data);
+    // Include the coordinates if available
+    const formData = {
+      ...data,
+      // Add these as custom properties that will be stored in the JSON
+      ...(coordinates && { 
+        latitude: coordinates.lat,
+        longitude: coordinates.lng
+      })
+    };
+    mutation.mutate(formData);
   };
   
   // Update freeParking state for UI control
@@ -168,11 +178,10 @@ export default function ListingForm() {
                             value={field.value}
                             onChange={(value, placeId, location) => {
                               field.onChange(value);
-                              // If we have coordinates, update the latitude and longitude fields
+                              // Store coordinates in state to use when submitting
                               if (location) {
-                                // Update the form with latitude and longitude
-                                form.setValue("latitude", location.lat);
-                                form.setValue("longitude", location.lng);
+                                console.log("Location coordinates:", location);
+                                setCoordinates(location);
                               }
                             }}
                             placeholder="Start typing a location..."
