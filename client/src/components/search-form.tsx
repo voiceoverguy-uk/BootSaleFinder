@@ -76,7 +76,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                     <GooglePlacesAutocomplete
                       value={field.value}
                       onChange={(value: string) => field.onChange(value)}
-                      placeholder="Where are you looking?"
+                      placeholder="Where would you like to go Car Boot?"
                       required={true}
                       searchMode="locality"
                     />

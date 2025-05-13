@@ -19,17 +19,17 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative text-white">
         <div 
-          className="relative bg-slate-900 text-white bg-cover bg-center h-[650px] flex items-center" 
+          className="relative text-white bg-cover bg-center h-[650px] flex items-center" 
           style={{ 
-            backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.65), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1562181814-1a695d3e5bbe?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=650&q=90&blur=2')" 
+            backgroundImage: "linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1558818061-f5338650bb14?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=650&q=80')" 
           }}
         >
-          <div className="container mx-auto px-4 py-16 md:py-24 relative z-1">
-            <div className="max-w-3xl mx-auto">
-              <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
+          <div className="container mx-auto px-4 py-12 md:py-16 relative z-1">
+            <div className="max-w-3xl mx-auto text-center">
+              <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
                 Find a Car Boot Sale
               </h1>
-              <p className="text-lg md:text-xl mb-10 max-w-2xl">
+              <p className="text-lg md:text-xl mb-8 max-w-2xl mx-auto">
                 Browse thousands of car boot sales across the United Kingdom.
               </p>
               

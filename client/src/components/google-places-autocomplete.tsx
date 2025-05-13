@@ -185,7 +185,7 @@ export function GooglePlacesAutocomplete({
         let isLocality = false;
         if (place.types && Array.isArray(place.types)) {
           const localityTypes = ['locality', 'postal_town', 'administrative_area_level_2', 'administrative_area_level_1'];
-          isLocality = place.types.some(function(type) {
+          isLocality = place.types.some(function(type: string) {
             return localityTypes.includes(type);
           });
           console.log(`Is this place a locality/city/region? ${isLocality}`);
