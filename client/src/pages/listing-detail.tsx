@@ -91,7 +91,14 @@ export default function ListingDetail() {
                 
                 <div className="flex items-center text-gray-600 mb-6">
                   <MapPin className="h-5 w-5 mr-2 text-gray-400" />
-                  <span>{sale.address}</span>
+                  <a 
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-primary hover:underline cursor-pointer transition-colors"
+                  >
+                    {sale.address}
+                  </a>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
