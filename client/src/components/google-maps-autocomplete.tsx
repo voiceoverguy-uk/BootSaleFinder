@@ -16,7 +16,7 @@ interface GoogleMapsAutocompleteProps {
 declare global {
   interface Window {
     google: any;
-    initGoogleMapsScript: () => void;
+    initGoogleMapsCallback: () => void;
   }
 }
 
@@ -30,85 +30,39 @@ export function GoogleMapsAutocomplete({
 }: GoogleMapsAutocompleteProps) {
   // Refs
   const inputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<any>(null);
+  const scriptLoadedRef = useRef<boolean>(false);
   
   // State
   const [inputValue, setInputValue] = useState(value || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleMapsLoaded, setGoogleMapsLoaded] = useState(false);
   
-  // Load Google Maps Script
-  useEffect(() => {
-    // Skip if already loaded
-    if (window.google?.maps?.places) {
-      return;
-    }
-    
-    setLoading(true);
-    
-    // Get API key from server
-    const getApiKeyAndLoadScript = async () => {
-      try {
-        const response = await fetch('/api/config');
-        const data = await response.json();
-        
-        if (!data.googleApiKey) {
-          setError('Google API key not found');
-          setLoading(false);
-          return;
-        }
-        
-        // Define callback function
-        window.initGoogleMapsScript = () => {
-          console.log('Google Maps script loaded successfully');
-          setLoading(false);
-        };
-        
-        // Create script
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${data.googleApiKey}&libraries=places&callback=initGoogleMapsScript`;
-        script.async = true;
-        script.defer = true;
-        script.onerror = () => {
-          setError('Failed to load Google Maps');
-          setLoading(false);
-        };
-        
-        // Add to document
-        document.head.appendChild(script);
-      } catch (err) {
-        setError('Error fetching API key');
-        setLoading(false);
-      }
-    };
-    
-    getApiKeyAndLoadScript();
-    
-    // Cleanup
-    return () => {
-      window.initGoogleMapsScript = undefined as any;
-    };
-  }, []);
-  
-  // Initialize autocomplete after input and Google script are available
-  useEffect(() => {
-    // Only proceed if Google Maps is loaded and input exists
+  // Function to initialize autocomplete - defined outside useEffect
+  const initializeAutocomplete = () => {
     if (!window.google?.maps?.places || !inputRef.current) {
+      console.error('Cannot initialize autocomplete: Google Maps not loaded or input ref not available');
       return;
     }
     
     try {
-      // Create new autocomplete instance
-      const autocomplete = new window.google.maps.places.Autocomplete(inputRef.current, {
+      console.log('Initializing autocomplete with Google Maps API - inputRef exists:', !!inputRef.current);
+      
+      // Create autocomplete instance
+      autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
         componentRestrictions: { country: 'uk' },
         fields: ['place_id', 'geometry', 'formatted_address', 'name'],
         types: ['geocode', 'establishment', 'address']
       });
       
-      // Add listener for place changed
-      const listener = autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace();
+      // Add place_changed listener
+      autocompleteRef.current.addListener('place_changed', () => {
+        const place = autocompleteRef.current.getPlace();
+        console.log('Selected place:', place);
         
         if (!place.geometry) {
+          console.warn('Place has no geometry');
           return;
         }
         
@@ -124,16 +78,103 @@ export function GoogleMapsAutocomplete({
         setInputValue(address);
         onChange(address, placeId, location);
       });
-      
-      // Cleanup
-      return () => {
-        window.google?.maps?.event?.removeListener(listener);
-      };
     } catch (error) {
       console.error('Error initializing Google Autocomplete:', error);
-      setError('Error initializing autocomplete');
+      setError('Error initializing Google Places - see console for details');
     }
-  }, [onChange]);
+  };
+  
+  // Step 1: Load the Google Maps script
+  useEffect(() => {
+    if (scriptLoadedRef.current || window.google?.maps?.places) {
+      console.log('Google Maps already loaded, skipping script load');
+      setGoogleMapsLoaded(true);
+      return;
+    }
+    
+    const loadGoogleMapsScript = async () => {
+      try {
+        setLoading(true);
+        
+        // Get API key from backend
+        const response = await fetch('/api/config');
+        const data = await response.json();
+        const apiKey = data.googleApiKey;
+        
+        console.log('API Key available:', !!apiKey);
+        
+        if (!apiKey) {
+          console.error('Google API key is missing');
+          setError('Google API key not available');
+          setLoading(false);
+          return;
+        }
+        
+        // Remove any existing script (cleanup)
+        const existingScript = document.getElementById('google-maps-script');
+        if (existingScript) {
+          console.log('Removing existing Google Maps script');
+          existingScript.remove();
+        }
+        
+        // Define callback function that will be called when script loads
+        window.initGoogleMapsCallback = () => {
+          console.log('Google Maps script loaded via callback!');
+          scriptLoadedRef.current = true;
+          setGoogleMapsLoaded(true);
+          setLoading(false);
+        };
+        
+        // Create new script element
+        const script = document.createElement('script');
+        script.id = 'google-maps-script';
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initGoogleMapsCallback`;
+        script.async = true;
+        script.defer = true;
+        
+        // Error handler
+        script.onerror = (event) => {
+          console.error('Google Maps script failed to load:', event);
+          setError('Failed to load Google Maps API');
+          setLoading(false);
+        };
+        
+        // Append script to document
+        document.head.appendChild(script);
+        console.log('Google Maps script appended to head');
+      } catch (error) {
+        console.error('Error in loadGoogleMapsScript:', error);
+        setError('Error setting up Google Maps');
+        setLoading(false);
+      }
+    };
+    
+    loadGoogleMapsScript();
+    
+    // Cleanup function
+    return () => {
+      if (window.initGoogleMapsCallback) {
+        window.initGoogleMapsCallback = undefined as any;
+      }
+    };
+  }, []);
+  
+  // Step 2: Initialize Autocomplete after script is loaded
+  useEffect(() => {
+    if (!googleMapsLoaded || !inputRef.current) {
+      return;
+    }
+    
+    console.log('Google Maps loaded, initializing autocomplete');
+    initializeAutocomplete();
+    
+    // Cleanup function
+    return () => {
+      if (autocompleteRef.current && window.google?.maps?.event) {
+        window.google.maps.event.clearInstanceListeners(autocompleteRef.current);
+      }
+    };
+  }, [googleMapsLoaded, onChange]);
   
   // Update local state when prop changes
   useEffect(() => {
