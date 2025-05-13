@@ -51,6 +51,55 @@ export function SimpleGoogleAutocomplete({
     fetchApiKey();
   }, []);
 
+  // Function to initialize Google Autocomplete - defined at the top level before being used
+  const initializeAutocomplete = () => {
+    if (!inputRef.current) return;
+    
+    try {
+      // Debug to verify script loaded
+      console.log('Initializing Google Autocomplete. Script loaded:', !!window.google?.maps?.places);
+      
+      // Create the autocomplete instance directly on the input element
+      autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
+        componentRestrictions: { country: 'uk' },
+        fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components'],
+        types: ['geocode', 'establishment', 'address']
+      });
+      
+      // Add listener for place selection
+      autocompleteRef.current.addListener('place_changed', () => {
+        const place = autocompleteRef.current.getPlace();
+        
+        console.log('Place selected:', place); // Debug log
+        
+        if (!place.geometry) {
+          console.warn('Place selected has no geometry');
+          return;
+        }
+        
+        // Get place details
+        const placeId = place.place_id;
+        const location = {
+          lat: place.geometry.location.lat(),
+          lng: place.geometry.location.lng()
+        };
+        
+        // Use formatted_address to ensure we have the full address
+        const address = place.formatted_address || place.name || '';
+        
+        // Update internal state and notify parent component
+        setInputValue(address);
+        onChange(address, placeId, location);
+      });
+      
+      setLoading(false);
+    } catch (error) {
+      console.error('Error initializing Google Autocomplete:', error);
+      setError('Error initializing Google Autocomplete');
+      setLoading(false);
+    }
+  };
+
   // Load the Google Maps API script and initialize autocomplete
   useEffect(() => {
     if (!apiKey || !inputRef.current) return;
@@ -62,53 +111,6 @@ export function SimpleGoogleAutocomplete({
     }
     
     setLoading(true);
-    
-    // Function to initialize Google Autocomplete
-    const initializeAutocomplete = () => {
-      try {
-        // Debug to verify script loaded
-        console.log('Initializing Google Autocomplete. Script loaded:', !!window.google?.maps?.places);
-        
-        // Create the autocomplete instance directly on the input element
-        autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
-          componentRestrictions: { country: 'uk' },
-          fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components'],
-          types: ['geocode', 'establishment', 'address']
-        });
-        
-        // Add listener for place selection
-        autocompleteRef.current.addListener('place_changed', () => {
-          const place = autocompleteRef.current.getPlace();
-          
-          console.log('Place selected:', place); // Debug log
-          
-          if (!place.geometry) {
-            console.warn('Place selected has no geometry');
-            return;
-          }
-          
-          // Get place details
-          const placeId = place.place_id;
-          const location = {
-            lat: place.geometry.location.lat(),
-            lng: place.geometry.location.lng()
-          };
-          
-          // Use formatted_address to ensure we have the full address
-          const address = place.formatted_address || place.name || '';
-          
-          // Update internal state and notify parent component
-          setInputValue(address);
-          onChange(address, placeId, location);
-        });
-        
-        setLoading(false);
-      } catch (error) {
-        console.error('Error initializing Google Autocomplete:', error);
-        setError('Error initializing Google Autocomplete');
-        setLoading(false);
-      }
-    };
 
     // Setup callback function
     window.initGoogleMapsCallback = () => {

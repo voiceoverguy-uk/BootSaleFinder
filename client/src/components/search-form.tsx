@@ -75,9 +75,9 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                   <FormControl>
                     <SimpleGoogleAutocomplete
                       value={field.value}
-                      onChange={(value) => field.onChange(value)}
+                      onChange={(value: string) => field.onChange(value)}
                       placeholder="Where are you looking?"
-                      required
+                      required={true}
                     />
                   </FormControl>
                 </FormItem>

@@ -176,7 +176,7 @@ export default function ListingForm() {
                         <FormControl>
                           <SimpleGoogleAutocomplete
                             value={field.value}
-                            onChange={(value, placeId, location) => {
+                            onChange={(value: string, placeId?: string, location?: { lat: number; lng: number }) => {
                               field.onChange(value);
                               // Store coordinates in state to use when submitting
                               if (location) {
