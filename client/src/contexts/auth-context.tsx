@@ -31,11 +31,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     data: user, 
     isLoading,
     error: fetchError
-  } = useQuery<User>({
+  } = useQuery({
     queryKey: ['/api/auth/me'],
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false,
-    retryOnMount: false
+    retryOnMount: false,
+    // We need a default value to avoid undefined check errors
+    initialData: null
   });
 
   // Login mutation

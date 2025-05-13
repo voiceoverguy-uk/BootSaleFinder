@@ -76,8 +76,10 @@ export default function ListingForm() {
   // Create mutation for submitting the form
   const mutation = useMutation({
     mutationFn: async (data: InsertCarBootSale) => {
-      const res = await apiRequest('POST', '/api/car-boot-sales', data);
-      return res.json();
+      return apiRequest('/api/car-boot-sales', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
     },
     onSuccess: () => {
       // Invalidate queries to refresh data

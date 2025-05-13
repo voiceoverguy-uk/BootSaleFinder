@@ -199,8 +199,13 @@ export class MemStorage implements IStorage {
     const id = this.userCurrentId++;
     const user: User = { 
       ...insertUser, 
-      id, 
-      createdAt: new Date()
+      id,
+      isPremium: false,
+      premiumUntil: null,
+      resetToken: null,
+      resetTokenExpiry: null,
+      lastLogin: null,
+      createdAt: new Date(),
     };
     this.users.set(id, user);
     return user;
@@ -245,7 +250,15 @@ export class MemStorage implements IStorage {
       socialLink: sale.socialLink ?? null,
       images: sale.images ?? [],
       isPremium: sale.isPremium ?? false,
-      createdAt: new Date()
+      // Confirmation fields
+      isConfirmed: false,
+      confirmationSent: false,
+      confirmationSentAt: null,
+      confirmationDue: null,
+      isFeatured: false,
+      viewCount: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
     
     this.carBootSales.set(id, carBootSale);
