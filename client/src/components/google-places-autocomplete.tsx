@@ -10,6 +10,7 @@ interface GooglePlacesAutocompleteProps {
   name?: string;
   required?: boolean;
   className?: string;
+  searchMode?: 'locality' | 'address' | 'establishment';
 }
 
 declare global {
@@ -25,7 +26,8 @@ export function GooglePlacesAutocomplete({
   placeholder = "Enter location",
   required = false,
   name,
-  className
+  className,
+  searchMode = 'establishment'
 }: GooglePlacesAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<any>(null);
@@ -107,13 +109,33 @@ export function GooglePlacesAutocomplete({
     try {
       console.log('Creating new Autocomplete instance');
       
-      // Create autocomplete instance directly on input element
-      autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
+      // Configure options based on searchMode
+      let types: string[] = [];
+      let options: any = {
         componentRestrictions: { country: 'uk' },
-        fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components'],
-        // The 'types' parameter must be one of these predefined values
-        types: ['establishment'] // Can also use: 'geocode', 'address', '(regions)', '(cities)'
-      });
+        fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components']
+      };
+      
+      // Set appropriate types based on search mode
+      if (searchMode === 'locality') {
+        // For homepage - prioritize cities, towns, and districts
+        types = ['(cities)'];
+        // Configure autocomplete to bias toward localities
+        options.types = types;
+      } else if (searchMode === 'address') {
+        // For precise addresses
+        types = ['address'];
+        options.types = types;
+      } else {
+        // Default - establishments like venues, parks, etc.
+        types = ['establishment'];
+        options.types = types;
+      }
+      
+      console.log(`Initializing autocomplete with searchMode: ${searchMode}, types:`, types);
+      
+      // Create autocomplete instance directly on input element
+      autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, options);
       
       // Add listener for place selection
       const listener = autocompleteRef.current.addListener('place_changed', () => {
@@ -148,7 +170,7 @@ export function GooglePlacesAutocomplete({
     } catch (error) {
       console.error('Error initializing Google Places Autocomplete:', error);
     }
-  }, [onChange]);
+  }, [onChange, searchMode]);
   
   // Update input value when prop changes
   useEffect(() => {
