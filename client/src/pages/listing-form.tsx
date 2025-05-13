@@ -383,6 +383,204 @@ export default function ListingForm() {
                 <Separator />
                 
                 <h2 className="font-heading text-xl font-semibold text-gray-900">
+                  Venue Details & Amenities
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="venueType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Venue Type</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select venue type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="outdoor">Outdoor</SelectItem>
+                            <SelectItem value="indoor">Indoor</SelectItem>
+                            <SelectItem value="both">Both Indoor & Outdoor</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          What type of venue is your car boot sale?
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="hasCatering"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 pt-2">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Catering Available
+                            </FormLabel>
+                            <FormDescription>
+                              Food and drink available on site
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="hasToilets"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Toilets Available
+                            </FormLabel>
+                            <FormDescription>
+                              Toilet facilities on site
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="petsAllowed"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Pets Allowed
+                            </FormLabel>
+                            <FormDescription>
+                              Dogs and other pets welcome
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+                
+                <div className="mt-6">
+                  <FormField
+                    control={form.control}
+                    name="otherInfo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Other Information</FormLabel>
+                        <FormControl>
+                          <textarea
+                            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            placeholder="Any other details visitors should know (payment methods, restrictions, etc.)"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Additional information about your event 
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900 mt-8">
+                  Premium Features
+                </h2>
+                <div className="p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-lg border border-amber-100 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="isPremium"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              setIsPremium(!!checked);
+                            }}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="font-medium">
+                            Premium Listing <span className="text-amber-600 ml-1">£4.99</span>
+                          </FormLabel>
+                          <FormDescription>
+                            Get featured placement, upload up to 10 photos, and more visibility
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {isPremium && (
+                    <div className="mt-4 pl-7">
+                      <p className="text-sm text-gray-600 mb-2">Upload up to 10 photos (first 2 are free)</p>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                        <div className="flex items-center justify-center">
+                          <svg className="h-12 w-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                        </div>
+                        <p className="mt-2 text-sm text-gray-600">Drag and drop images, or click to upload</p>
+                        <p className="mt-1 text-xs text-gray-400">(Coming Soon)</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="mt-6">
+                  <FormField
+                    control={form.control}
+                    name="socialLink"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Social Media Link</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="https://facebook.com/yourevent" 
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Link to your Facebook event or page
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <Separator className="mt-8" />
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900">
                   Contact Information
                 </h2>
                 
