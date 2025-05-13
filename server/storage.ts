@@ -1,0 +1,310 @@
+import { carBootSales, users, type User, type InsertUser, type CarBootSale, type InsertCarBootSale } from "@shared/schema";
+import { randomUUID } from "crypto";
+
+// Interface for storage operations
+export interface IStorage {
+  // User operations
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  
+  // Car boot sale operations
+  getCarBootSale(id: number): Promise<CarBootSale | undefined>;
+  createCarBootSale(sale: InsertCarBootSale): Promise<CarBootSale>;
+  updateCarBootSale(id: number, sale: Partial<CarBootSale>): Promise<CarBootSale | undefined>;
+  deleteCarBootSale(id: number): Promise<boolean>;
+  
+  // Search operations
+  searchCarBootSales(
+    location?: string, 
+    radius?: number,
+    dayOfWeek?: string,
+    date?: string
+  ): Promise<CarBootSale[]>;
+  
+  // Get all car boot sales
+  getAllCarBootSales(limit?: number): Promise<CarBootSale[]>;
+  
+  // Get car boot sales by user
+  getCarBootSalesByUser(userId: number): Promise<CarBootSale[]>;
+  
+  // Get car boot sales that need reminders
+  getCarBootSalesNeedingReminders(): Promise<CarBootSale[]>;
+}
+
+// In-memory storage implementation
+export class MemStorage implements IStorage {
+  private users: Map<number, User>;
+  private carBootSales: Map<number, CarBootSale>;
+  private userCurrentId: number;
+  private saleCurrentId: number;
+  
+  // Mock coordinates for locations (in a real app, would use geocoding API)
+  private locationCoordinates: Record<string, {lat: number, lng: number}> = {
+    "London": {lat: 51.5074, lng: -0.1278},
+    "Manchester": {lat: 53.4808, lng: -2.2426},
+    "Birmingham": {lat: 52.4862, lng: -1.8904},
+    "Leeds": {lat: 53.8008, lng: -1.5491},
+    "Glasgow": {lat: 55.8642, lng: -4.2518},
+    "Edinburgh": {lat: 55.9533, lng: -3.1883},
+    "Liverpool": {lat: 53.4084, lng: -2.9916},
+    "Bristol": {lat: 51.4545, lng: -2.5879},
+    "Newcastle": {lat: 54.9783, lng: -1.6178},
+    "Sheffield": {lat: 53.3811, lng: -1.4701},
+    "Cardiff": {lat: 51.4816, lng: -3.1791},
+    "Belfast": {lat: 54.5973, lng: -5.9301},
+    "Nottingham": {lat: 52.9548, lng: -1.1581},
+    "Southampton": {lat: 50.9097, lng: -1.4044},
+    "York": {lat: 53.9599, lng: -1.0873},
+  };
+
+  constructor() {
+    this.users = new Map();
+    this.carBootSales = new Map();
+    this.userCurrentId = 1;
+    this.saleCurrentId = 1;
+    
+    // Initialize with some sample data for development
+    this.initializeSampleData();
+  }
+
+  // Fake geocoding function that checks if we have the location in our lookup
+  // In a real app, this would call a geocoding API
+  private getCoordinatesForLocation(location: string): {latitude: number, longitude: number} | null {
+    // Check if location matches any of our records
+    for (const [key, coords] of Object.entries(this.locationCoordinates)) {
+      if (location.toLowerCase().includes(key.toLowerCase())) {
+        return {
+          latitude: coords.lat,
+          longitude: coords.lng
+        };
+      }
+    }
+    
+    // If no match, return some default coordinates in the UK
+    return {
+      latitude: 51.5074,
+      longitude: -0.1278
+    };
+  }
+  
+  // Calculate distance between two coordinates in miles (using Haversine formula)
+  private calculateDistance(
+    lat1: number, 
+    lon1: number, 
+    lat2: number, 
+    lon2: number
+  ): number {
+    const R = 3958.8; // Earth's radius in miles
+    const dLat = this.toRad(lat2 - lat1);
+    const dLon = this.toRad(lon2 - lon1);
+    const a = 
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.toRad(lat1)) * Math.cos(this.toRad(lat2)) * 
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+  
+  private toRad(degrees: number): number {
+    return degrees * Math.PI / 180;
+  }
+
+  // Initialize with sample data
+  private initializeSampleData() {
+    // Add a few sample users
+    const user1: InsertUser = {
+      username: "demo_user",
+      password: "password123",
+      email: "demo@example.com",
+      phone: "07123456789"
+    };
+    
+    this.createUser(user1);
+    
+    // Add some sample car boot sales
+    const locations = [
+      {name: "Leeds Central Car Boot Sale", location: "Leeds", address: "Woodhouse Lane, Leeds, LS2 9JT", day: "sunday"},
+      {name: "Roundhay Farm Boot Sale", location: "Leeds", address: "Roundhay Road, Leeds, LS8 4AB", day: "saturday"},
+      {name: "Headingley Community Boot Sale", location: "Leeds", address: "St Michael's Lane, Leeds, LS6 3BR", day: "wednesday"},
+      {name: "Manchester Market Car Boot", location: "Manchester", address: "Cheetham Hill Road, Manchester, M8 0SJ", day: "saturday"},
+      {name: "London Fields Car Boot", location: "London", address: "Richmond Road, London, E8 3QN", day: "sunday"},
+      {name: "Birmingham City Boot Fair", location: "Birmingham", address: "High Street, Birmingham, B4 7SL", day: "friday"}
+    ];
+    
+    locations.forEach((loc, i) => {
+      const coords = this.getCoordinatesForLocation(loc.location);
+      
+      const sale: InsertCarBootSale = {
+        name: loc.name,
+        location: loc.location,
+        address: loc.address,
+        dayOfWeek: loc.day,
+        startTime: i % 2 === 0 ? "6:00" : "7:00",
+        endTime: i % 2 === 0 ? "13:00" : "14:00",
+        carPrice: 8 + i, // Random prices based on index
+        vanPrice: 12 + i,
+        freeParking: i % 2 === 0,
+        parkingFee: i % 2 === 0 ? null : 2,
+        organiserEmail: `organiser${i}@example.com`,
+        organiserPhone: `0712345678${i}`
+      };
+      
+      this.createCarBootSale({...sale});
+    });
+  }
+
+  // User methods
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.username === username,
+    );
+  }
+  
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.email === email,
+    );
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const id = this.userCurrentId++;
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      createdAt: new Date()
+    };
+    this.users.set(id, user);
+    return user;
+  }
+  
+  // Car boot sale methods
+  async getCarBootSale(id: number): Promise<CarBootSale | undefined> {
+    return this.carBootSales.get(id);
+  }
+  
+  async createCarBootSale(sale: InsertCarBootSale): Promise<CarBootSale> {
+    const id = this.saleCurrentId++;
+    
+    // Get coordinates based on the location
+    const coords = this.getCoordinatesForLocation(sale.location);
+    
+    const carBootSale: CarBootSale = {
+      ...sale,
+      id,
+      latitude: coords?.latitude,
+      longitude: coords?.longitude,
+      lastReminder: null,
+      userId: null,
+      createdAt: new Date()
+    };
+    
+    this.carBootSales.set(id, carBootSale);
+    return carBootSale;
+  }
+  
+  async updateCarBootSale(id: number, updates: Partial<CarBootSale>): Promise<CarBootSale | undefined> {
+    const sale = this.carBootSales.get(id);
+    if (!sale) return undefined;
+    
+    const updatedSale = { ...sale, ...updates };
+    this.carBootSales.set(id, updatedSale);
+    return updatedSale;
+  }
+  
+  async deleteCarBootSale(id: number): Promise<boolean> {
+    return this.carBootSales.delete(id);
+  }
+  
+  // Search for car boot sales
+  async searchCarBootSales(
+    location?: string, 
+    radius: number = 10,
+    dayOfWeek?: string,
+    date?: string
+  ): Promise<CarBootSale[]> {
+    let results = Array.from(this.carBootSales.values());
+    
+    // If location provided, filter by distance
+    if (location) {
+      const coords = this.getCoordinatesForLocation(location);
+      
+      if (coords) {
+        results = results.filter(sale => {
+          if (!sale.latitude || !sale.longitude) return false;
+          
+          const distance = this.calculateDistance(
+            coords.latitude,
+            coords.longitude,
+            sale.latitude,
+            sale.longitude
+          );
+          
+          // Add a distance property for displaying in UI
+          (sale as any).distance = parseFloat(distance.toFixed(1));
+          
+          return distance <= radius;
+        });
+      }
+    }
+    
+    // Filter by day of week if provided
+    if (dayOfWeek && dayOfWeek !== "any") {
+      results = results.filter(sale => 
+        sale.dayOfWeek.toLowerCase() === dayOfWeek.toLowerCase()
+      );
+    }
+    
+    // Filter by date if provided (converting date to day of week)
+    if (date) {
+      const dayOfWeek = new Date(date).toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+      results = results.filter(sale => 
+        sale.dayOfWeek.toLowerCase() === dayOfWeek
+      );
+    }
+    
+    return results;
+  }
+  
+  // Get all car boot sales
+  async getAllCarBootSales(limit: number = 100): Promise<CarBootSale[]> {
+    return Array.from(this.carBootSales.values())
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+  
+  // Get car boot sales by user
+  async getCarBootSalesByUser(userId: number): Promise<CarBootSale[]> {
+    return Array.from(this.carBootSales.values())
+      .filter(sale => sale.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+  
+  // Get car boot sales that need reminders (2 days before event)
+  async getCarBootSalesNeedingReminders(): Promise<CarBootSale[]> {
+    const now = new Date();
+    const twoDaysLater = new Date();
+    twoDaysLater.setDate(now.getDate() + 2);
+    
+    // Get day of week for 2 days from now
+    const targetDayOfWeek = twoDaysLater.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    
+    return Array.from(this.carBootSales.values())
+      .filter(sale => {
+        // Check if this sale runs on the target day and hasn't had a reminder recently
+        const isTargetDay = sale.dayOfWeek.toLowerCase() === targetDayOfWeek;
+        const needsReminder = !sale.lastReminder || 
+          ((now.getTime() - sale.lastReminder.getTime()) > (7 * 24 * 60 * 60 * 1000)); // More than a week since last reminder
+        
+        return isTargetDay && needsReminder;
+      });
+  }
+}
+
+// Export the storage instance
+export const storage = new MemStorage();
