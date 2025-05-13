@@ -131,9 +131,38 @@ const UK_LOCATIONS_DATA = [
   { main: 'Slough', secondary: 'Berkshire, UK', type: 'town' },
   { main: 'Warrington', secondary: 'Cheshire, UK', type: 'town' },
   { main: 'Watford', secondary: 'Hertfordshire, UK', type: 'town' },
+  { main: 'Whitby', secondary: 'North Yorkshire, UK', type: 'town' },
+  { main: 'Whitby Harbour', secondary: 'North Yorkshire, UK', type: 'landmark' },
+  { main: 'Whitby Abbey', secondary: 'North Yorkshire, UK', type: 'landmark' },
+  { main: 'Whitby Pavilion', secondary: 'West Cliff, Whitby, UK', type: 'landmark' },
+  { main: 'Whitby Car Boot Sale', secondary: 'Whitby, North Yorkshire, UK', type: 'car boot sale' },
   { main: 'Wigan', secondary: 'Greater Manchester, UK', type: 'town' },
   { main: 'Wolverhampton', secondary: 'West Midlands, UK', type: 'town' },
-  { main: 'Worcester', secondary: 'Worcestershire, UK', type: 'town' }
+  { main: 'Worcester', secondary: 'Worcestershire, UK', type: 'town' },
+  
+  // Additional locations
+  { main: 'Scarborough', secondary: 'North Yorkshire, UK', type: 'town' },
+  { main: 'Skegness', secondary: 'Lincolnshire, UK', type: 'town' },
+  { main: 'Southport', secondary: 'Merseyside, UK', type: 'town' },
+  { main: 'Blackburn', secondary: 'Lancashire, UK', type: 'town' },
+  { main: 'Carlisle', secondary: 'Cumbria, UK', type: 'town' },
+  { main: 'Darlington', secondary: 'County Durham, UK', type: 'town' },
+  { main: 'Hartlepool', secondary: 'County Durham, UK', type: 'town' },
+  { main: 'Middlesbrough', secondary: 'North Yorkshire, UK', type: 'town' },
+  { main: 'Redcar', secondary: 'North Yorkshire, UK', type: 'town' },
+  { main: 'Stockton-on-Tees', secondary: 'County Durham, UK', type: 'town' },
+  { main: 'Sunderland', secondary: 'Tyne and Wear, UK', type: 'town' },
+  { main: 'Torquay', secondary: 'Devon, UK', type: 'town' },
+  { main: 'Weymouth', secondary: 'Dorset, UK', type: 'town' },
+  { main: 'Eastbourne', secondary: 'East Sussex, UK', type: 'town' },
+  { main: 'Hastings', secondary: 'East Sussex, UK', type: 'town' },
+  { main: 'Margate', secondary: 'Kent, UK', type: 'town' },
+  { main: 'Ramsgate', secondary: 'Kent, UK', type: 'town' },
+  { main: 'Dover', secondary: 'Kent, UK', type: 'town' },
+  { main: 'Folkestone', secondary: 'Kent, UK', type: 'town' },
+  { main: 'Rye', secondary: 'East Sussex, UK', type: 'town' },
+  { main: 'Bognor Regis', secondary: 'West Sussex, UK', type: 'town' },
+  { main: 'Worthing', secondary: 'West Sussex, UK', type: 'town' }
 ];
 
 interface UKLocationAutocompleteProps {

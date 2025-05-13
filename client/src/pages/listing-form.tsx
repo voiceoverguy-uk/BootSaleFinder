@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout";
-import { UKLocationAutocomplete } from "@/components/uk-location-autocomplete";
+import { SimpleGoogleAutocomplete } from "@/components/simple-google-autocomplete";
 import { ImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
 import {
@@ -174,9 +174,9 @@ export default function ListingForm() {
                       <FormItem>
                         <FormLabel>Town/City</FormLabel>
                         <FormControl>
-                          <UKLocationAutocomplete
+                          <SimpleGoogleAutocomplete
                             value={field.value}
-                            onChange={(value, location) => {
+                            onChange={(value, placeId, location) => {
                               field.onChange(value);
                               // Store coordinates in state to use when submitting
                               if (location) {
