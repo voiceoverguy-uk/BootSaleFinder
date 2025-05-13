@@ -134,18 +134,33 @@ export default function ListingDetail() {
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Contact Information</h2>
                     <ul className="space-y-2">
-                      <li className="flex items-center">
-                        <Mail className="h-5 w-5 mr-3 text-primary" />
-                        <a href={`mailto:${sale.organiserEmail}`} className="text-primary hover:underline">
-                          {sale.organiserEmail}
-                        </a>
-                      </li>
-                      <li className="flex items-center">
-                        <Phone className="h-5 w-5 mr-3 text-primary" />
-                        <a href={`tel:${sale.organiserPhone}`} className="text-primary hover:underline">
-                          {sale.organiserPhone}
-                        </a>
-                      </li>
+                      {sale.showEmail !== false ? (
+                        <li className="flex items-center">
+                          <Mail className="h-5 w-5 mr-3 text-primary" />
+                          <a href={`mailto:${sale.organiserEmail}`} className="text-primary hover:underline">
+                            {sale.organiserEmail}
+                          </a>
+                        </li>
+                      ) : (
+                        <li className="flex items-center text-gray-500">
+                          <Mail className="h-5 w-5 mr-3 text-gray-400" />
+                          <span>Email not displayed (contact via other methods)</span>
+                        </li>
+                      )}
+                      
+                      {sale.showPhone !== false ? (
+                        <li className="flex items-center">
+                          <Phone className="h-5 w-5 mr-3 text-primary" />
+                          <a href={`tel:${sale.organiserPhone}`} className="text-primary hover:underline">
+                            {sale.organiserPhone}
+                          </a>
+                        </li>
+                      ) : (
+                        <li className="flex items-center text-gray-500">
+                          <Phone className="h-5 w-5 mr-3 text-gray-400" />
+                          <span>Phone not displayed (contact via other methods)</span>
+                        </li>
+                      )}
                       {sale.socialLink && (
                         <li className="flex items-center">
                           <Facebook className="h-5 w-5 mr-3 text-primary" />

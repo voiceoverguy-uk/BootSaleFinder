@@ -70,7 +70,9 @@ export default function ListingForm() {
       images: [],
       isPremium: false,
       organiserEmail: "",
-      organiserPhone: ""
+      organiserPhone: "",
+      showEmail: true,
+      showPhone: true
     }
   });
   
@@ -665,7 +667,55 @@ export default function ListingForm() {
                   )}
                 />
                 
-                <div className="text-sm text-gray-500">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="showEmail"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox 
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Display email on listing
+                          </FormLabel>
+                          <FormDescription>
+                            Make email visible to potential buyers
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="showPhone"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox 
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Display phone on listing
+                          </FormLabel>
+                          <FormDescription>
+                            Make phone number visible to potential buyers
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="text-sm text-gray-500 mt-4">
                   <p>By listing with us, you agree to our Terms of Service and Privacy Policy.</p>
                   <p className="mt-1">Free accounts are limited to one listing per week. We'll send you a reminder 2 days before your event.</p>
                 </div>
