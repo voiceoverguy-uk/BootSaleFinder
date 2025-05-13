@@ -39,7 +39,7 @@ export default function Layout({ children }: LayoutProps) {
               <Car />
             </span>
             <h1 className="font-heading font-bold text-gray-900 text-xl md:text-2xl">
-              BootFinder<span className="text-primary">UK</span>
+              CarBoot<span className="text-primary">Sale.com</span>
             </h1>
           </Link>
           
@@ -75,7 +75,7 @@ export default function Layout({ children }: LayoutProps) {
                 <SheetHeader className="mb-6">
                   <SheetTitle className="flex items-center justify-between">
                     <span className="font-heading text-xl">
-                      BootFinder<span className="text-primary">UK</span>
+                      CarBoot<span className="text-primary">Sale.com</span>
                     </span>
                     <Button 
                       variant="ghost" 
@@ -132,7 +132,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <h3 className="font-heading font-bold text-xl mb-4">
-                BootFinder<span className="text-primary">UK</span>
+                CarBoot<span className="text-primary">Sale.com</span>
               </h3>
               <p className="text-gray-300 mb-4">
                 The easiest way to find and list car boot sales across the United Kingdom.

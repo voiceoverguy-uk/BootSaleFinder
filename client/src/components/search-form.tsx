@@ -165,7 +165,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">Any day</SelectItem>
+                    <SelectItem value="any">Any day</SelectItem>
                     <SelectItem value="monday">Monday</SelectItem>
                     <SelectItem value="tuesday">Tuesday</SelectItem>
                     <SelectItem value="wednesday">Wednesday</SelectItem>
