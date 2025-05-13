@@ -55,11 +55,13 @@ export function GooglePlacesAutocomplete({
   useEffect(() => {
     // Create a reference for callback
     window.initGoogleMapsCallback = () => {
+      console.log("Google Maps API successfully loaded!");
       setGoogleLoaded(true);
     };
 
     // Check if script already loaded
     if (window.google && window.google.maps && window.google.maps.places) {
+      console.log("Google Maps API already loaded, skipping script injection");
       setGoogleLoaded(true);
       return;
     }
@@ -67,6 +69,7 @@ export function GooglePlacesAutocomplete({
     // First fetch the API key from our secure endpoint
     const fetchApiKey = async () => {
       try {
+        console.log("Fetching Google API key from server...");
         const response = await fetch('/api/config');
         const data = await response.json();
         
@@ -74,13 +77,23 @@ export function GooglePlacesAutocomplete({
           console.error('Google API key not available');
           return;
         }
+        
+        console.log("API key received, loading Google Maps script...");
 
         // Create script element
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${data.googleApiKey}&libraries=places&callback=initGoogleMapsCallback`;
         script.async = true;
         script.defer = true;
+        
+        // Add error handler
+        script.onerror = () => {
+          console.error("Failed to load Google Maps script");
+        };
+        
+        // Append to document
         document.head.appendChild(script);
+        console.log("Google Maps script added to DOM");
       } catch (error) {
         console.error('Failed to load Google Maps API:', error);
       }
@@ -97,24 +110,37 @@ export function GooglePlacesAutocomplete({
 
   // Initialize services when Google is loaded
   useEffect(() => {
-    if (!googleLoaded) return;
-
-    // Initialize Google Maps services
-    autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService();
-    
-    // Create hidden div for PlacesService (required)
-    if (!attributionRef.current) {
-      const div = document.createElement('div');
-      div.style.display = 'none';
-      document.body.appendChild(div);
-      attributionRef.current = div;
-      
-      placesServiceRef.current = new window.google.maps.places.PlacesService(div);
+    if (!googleLoaded) {
+      console.log("Google Maps not yet loaded, waiting to initialize services");
+      return;
     }
+
+    console.log("Google Maps loaded, initializing services...");
     
-    // Create a session token (improves quota usage)
-    sessionTokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
-    
+    try {
+      // Initialize Google Maps services
+      console.log("Creating AutocompleteService");
+      autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService();
+      
+      // Create hidden div for PlacesService (required)
+      if (!attributionRef.current) {
+        console.log("Creating PlacesService");
+        const div = document.createElement('div');
+        div.style.display = 'none';
+        document.body.appendChild(div);
+        attributionRef.current = div;
+        
+        placesServiceRef.current = new window.google.maps.places.PlacesService(div);
+      }
+      
+      // Create a session token (improves quota usage)
+      console.log("Creating AutocompleteSessionToken");
+      sessionTokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
+      
+      console.log("All Google Maps services initialized successfully");
+    } catch (error) {
+      console.error("Error initializing Google Maps services:", error);
+    }
   }, [googleLoaded]);
 
   // Update input value when prop changes
@@ -157,10 +183,27 @@ export function GooglePlacesAutocomplete({
 
   // Fetch predictions when input changes
   const fetchPredictions = (input: string) => {
-    if (!autocompleteServiceRef.current || !sessionTokenRef.current || input.length < 1 || !googleLoaded) {
+    if (!autocompleteServiceRef.current) {
+      console.log("Autocomplete service not initialized yet");
       return;
     }
     
+    if (!sessionTokenRef.current) {
+      console.log("Session token not initialized yet");
+      return;
+    }
+    
+    if (input.length < 1) {
+      console.log("Input too short for predictions");
+      return;
+    }
+    
+    if (!googleLoaded) {
+      console.log("Google Maps not loaded yet");
+      return;
+    }
+    
+    console.log(`Fetching predictions for: "${input}"`);
     setLoading(true);
 
     const request = {
@@ -170,28 +213,41 @@ export function GooglePlacesAutocomplete({
       types: ['geocode', 'establishment', '(regions)']
     };
 
-    autocompleteServiceRef.current.getPlacePredictions(
-      request,
-      (results: any, status: any) => {
-        setLoading(false);
-        
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && results) {
-          setPredictions(results);
-          setOpen(true);
-        } else {
-          setPredictions([]);
-          if (open) setOpen(false);
+    try {
+      autocompleteServiceRef.current.getPlacePredictions(
+        request,
+        (results: any, status: any) => {
+          setLoading(false);
+          console.log("Prediction status:", status);
+          
+          if (status === window.google.maps.places.PlacesServiceStatus.OK && results) {
+            console.log("Received predictions:", results);
+            setPredictions(results);
+            setOpen(true);
+          } else {
+            console.log("No predictions or error:", status);
+            setPredictions([]);
+            if (open) setOpen(false);
+          }
         }
-      }
-    );
+      );
+    } catch (error) {
+      console.error("Error fetching predictions:", error);
+      setLoading(false);
+    }
   };
 
-  // Handle input change with debounce
+  // Handle input change with debounce - disable this since we're now calling fetchPredictions directly
+  // Keep this as a backup in case the direct approach doesn't work
+  /*
   useEffect(() => {
     if (!googleLoaded) return;
     
+    console.log("Debounce effect triggered");
+    
     const timer = setTimeout(() => {
       if (inputValue.trim().length >= 1) {
+        console.log("Calling fetchPredictions from debounce effect");
         fetchPredictions(inputValue);
       } else {
         setPredictions([]);
@@ -201,6 +257,7 @@ export function GooglePlacesAutocomplete({
 
     return () => clearTimeout(timer);
   }, [inputValue, googleLoaded]);
+  */
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -208,9 +265,19 @@ export function GooglePlacesAutocomplete({
     setInputValue(value);
     onChange(value); // Send current text input value
     
+    console.log(`Input changed to: "${value}"`);
+    
     if (value.length < 1) {
+      console.log("Clearing predictions due to empty input");
       setPredictions([]);
       setOpen(false);
+      return;
+    }
+    
+    // If Google is loaded and input is long enough, fetch immediately
+    if (googleLoaded && autocompleteServiceRef.current && value.length >= 1) {
+      console.log("Input changed, fetching predictions immediately");
+      fetchPredictions(value);
     }
   };
 
@@ -227,44 +294,58 @@ export function GooglePlacesAutocomplete({
     }
   };
 
+  // Debug info
+  console.log("Render state:", { 
+    googleLoaded, 
+    inputValue, 
+    loading, 
+    predictionsCount: predictions.length, 
+    open,
+    autocompleteService: !!autocompleteServiceRef.current,
+    sessionToken: !!sessionTokenRef.current
+  });
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <div className="relative">
-          <Input
-            ref={inputRef}
-            value={inputValue}
-            onChange={handleInputChange}
-            placeholder={placeholder}
-            className={cn("pl-9 text-gray-900", className)}
-            autoComplete="off"
-            name={name}
-            required={required}
-          />
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-            <MapPin className="h-4 w-4" />
-          </div>
-          {loading && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </div>
-          )}
+    <div className="relative w-full">
+      <div className="relative">
+        <Input
+          ref={inputRef}
+          value={inputValue}
+          onChange={handleInputChange}
+          placeholder={placeholder}
+          className={cn("pl-9 text-gray-900", className)}
+          autoComplete="off"
+          name={name}
+          required={required}
+          onFocus={() => {
+            if (inputValue.trim().length > 0 && predictions.length > 0) {
+              setOpen(true);
+            }
+          }}
+        />
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+          <MapPin className="h-4 w-4" />
         </div>
-      </PopoverTrigger>
+        {loading && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+        )}
+      </div>
       
-      <PopoverContent className="p-0 w-full min-w-[300px] max-h-[300px] overflow-auto" align="start" sideOffset={4}>
-        <Command>
-          <CommandList>
-            <CommandGroup>
+      {/* Show dropdown when open is true */}
+      {open && (
+        <div className="absolute z-50 w-full bg-white rounded-md border border-gray-200 shadow-lg mt-1 overflow-hidden max-h-[300px] overflow-y-auto">
+          {predictions.length > 0 ? (
+            <ul className="py-1">
               {predictions.map((prediction) => (
-                <CommandItem
+                <li
                   key={prediction.place_id}
-                  value={prediction.description}
-                  onSelect={() => handleSelect(prediction)}
-                  className="cursor-pointer"
+                  onClick={() => handleSelect(prediction)}
+                  className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
                 >
                   <div className="flex items-start">
                     <MapPin className="mr-2 h-4 w-4 mt-0.5 shrink-0" />
@@ -273,22 +354,24 @@ export function GooglePlacesAutocomplete({
                       <span className="text-xs text-gray-500">{prediction.structured_formatting.secondary_text}</span>
                     </div>
                   </div>
-                </CommandItem>
+                </li>
               ))}
-            </CommandGroup>
-            
-            {predictions.length === 0 && inputValue.trim().length > 0 && !loading && (
-              <CommandEmpty>No locations found</CommandEmpty>
-            )}
-            
-            {!googleLoaded && (
+            </ul>
+          ) : (
+            inputValue.trim().length > 0 && !loading ? (
               <div className="p-4 text-center text-sm text-gray-500">
-                Loading Google Maps...
+                No locations found
               </div>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+            ) : null
+          )}
+          
+          {!googleLoaded && (
+            <div className="p-4 text-center text-sm text-gray-500">
+              Loading Google Maps...
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
