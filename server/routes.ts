@@ -19,7 +19,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Pass environment variables to client
   app.get('/api/config', (req, res) => {
     res.json({
-      googleApiKey: process.env.GOOGLE_API_KEY
+      googleApiKey: process.env.GOOGLE_API_KEY,
+      openWeatherApiKey: process.env.OPENWEATHER_API_KEY
     });
   });
   // Authentication routes

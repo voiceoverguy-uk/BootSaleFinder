@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout";
-import { LocationAutocomplete } from "@/components/location-autocomplete";
+import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
 import { ImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
 import {
@@ -164,10 +164,18 @@ export default function ListingForm() {
                       <FormItem>
                         <FormLabel>Town/City</FormLabel>
                         <FormControl>
-                          <LocationAutocomplete
+                          <GooglePlacesAutocomplete
                             value={field.value}
-                            onChange={field.onChange}
-                            placeholder="Start typing a city name..."
+                            onChange={(value, placeId, location) => {
+                              field.onChange(value);
+                              // If we have coordinates, update the latitude and longitude fields
+                              if (location) {
+                                // Update the form with latitude and longitude
+                                form.setValue("latitude", location.lat);
+                                form.setValue("longitude", location.lng);
+                              }
+                            }}
+                            placeholder="Start typing a location..."
                             required={true}
                           />
                         </FormControl>

@@ -24,6 +24,13 @@ interface PlacePrediction {
   };
 }
 
+declare global {
+  interface Window {
+    initGoogleMapsCallback: () => void;
+    google: any;
+  }
+}
+
 export function GooglePlacesAutocomplete({
   value,
   onChange,
@@ -35,103 +42,128 @@ export function GooglePlacesAutocomplete({
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState(value);
   const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [googleLoaded, setGoogleLoaded] = useState(false);
+  
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteServiceRef = useRef<google.maps.places.AutocompleteService | null>(null);
-  const placesServiceRef = useRef<google.maps.places.PlacesService | null>(null);
-  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
-  const loadingRef = useRef<boolean>(false);
+  const autocompleteServiceRef = useRef<any>(null);
+  const placesServiceRef = useRef<any>(null);
+  const sessionTokenRef = useRef<any>(null);
+  const attributionRef = useRef<HTMLDivElement | null>(null);
 
-  // Initialize Google Maps API
+  // Load Google Maps API
   useEffect(() => {
-    // Function to fetch the Google API key
-    const fetchAndLoadGoogleMaps = async () => {
+    // Create a reference for callback
+    window.initGoogleMapsCallback = () => {
+      setGoogleLoaded(true);
+    };
+
+    // Check if script already loaded
+    if (window.google && window.google.maps && window.google.maps.places) {
+      setGoogleLoaded(true);
+      return;
+    }
+
+    // First fetch the API key from our secure endpoint
+    const fetchApiKey = async () => {
       try {
-        // Check if script is already loaded
-        if (window.google && window.google.maps && window.google.maps.places) {
-          initializeServices();
-          return;
-        }
-        
-        // Get API key from server
         const response = await fetch('/api/config');
-        const config = await response.json();
+        const data = await response.json();
         
-        if (!config.googleApiKey) {
+        if (!data.googleApiKey) {
           console.error('Google API key not available');
           return;
         }
-        
-        // Create the script
+
+        // Create script element
         const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${config.googleApiKey}&libraries=places`;
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${data.googleApiKey}&libraries=places&callback=initGoogleMapsCallback`;
         script.async = true;
         script.defer = true;
-        script.onload = initializeServices;
         document.head.appendChild(script);
+
+        return () => {
+          // Clean up
+          if (script.parentNode) {
+            script.parentNode.removeChild(script);
+          }
+          window.initGoogleMapsCallback = undefined as any;
+        };
       } catch (error) {
-        console.error('Error loading Google Maps API:', error);
+        console.error('Failed to load Google Maps API:', error);
       }
     };
-    
-    fetchAndLoadGoogleMaps();
-    
-    return () => {
-      // Nothing to clean up here as we're using an async function
-    };
+
+    fetchApiKey();
   }, []);
 
-  // Initialize Google Maps services
-  const initializeServices = () => {
-    if (window.google && window.google.maps && window.google.maps.places) {
-      autocompleteServiceRef.current = new google.maps.places.AutocompleteService();
+  // Initialize services when Google is loaded
+  useEffect(() => {
+    if (!googleLoaded) return;
+
+    // Initialize Google Maps services
+    autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService();
+    
+    // Create hidden div for PlacesService (required)
+    if (!attributionRef.current) {
+      const div = document.createElement('div');
+      div.style.display = 'none';
+      document.body.appendChild(div);
+      attributionRef.current = div;
       
-      // Create a dummy div for PlacesService (required but not used for our purpose)
-      const attributionsElement = document.createElement('div');
-      attributionsElement.style.display = 'none';
-      document.body.appendChild(attributionsElement);
-      placesServiceRef.current = new google.maps.places.PlacesService(attributionsElement);
-      
-      // Create a new session token
-      sessionTokenRef.current = new google.maps.places.AutocompleteSessionToken();
+      placesServiceRef.current = new window.google.maps.places.PlacesService(div);
     }
-  };
-
-  // Fetch place details to get coordinates
-  const getPlaceDetails = (placeId: string) => {
-    if (!placesServiceRef.current) return;
-
-    const request = {
-      placeId,
-      fields: ['geometry', 'formatted_address', 'name']
-    };
-
-    placesServiceRef.current.getDetails(request, (place, status) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && place && place.geometry && place.geometry.location) {
-        const location = {
-          lat: place.geometry.location.lat(),
-          lng: place.geometry.location.lng()
-        };
-        
-        // Call onChange with the full formatted address and location
-        const fullAddress = place.formatted_address || inputValue;
-        onChange(fullAddress, placeId, location);
-        setInputValue(fullAddress);
-      }
-    });
-  };
+    
+    // Create a session token (improves quota usage)
+    sessionTokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
+    
+  }, [googleLoaded]);
 
   // Update input value when prop changes
   useEffect(() => {
     setInputValue(value);
   }, [value]);
 
+  // Fetch place details to get coordinates
+  const getPlaceDetails = (placeId: string) => {
+    if (!placesServiceRef.current) return;
+    
+    setLoading(true);
+    
+    const request = {
+      placeId,
+      fields: ['geometry', 'formatted_address', 'name']
+    };
+
+    placesServiceRef.current.getDetails(request, (place: any, status: any) => {
+      setLoading(false);
+      
+      if (status === window.google.maps.places.PlacesServiceStatus.OK && place) {
+        if (place.geometry && place.geometry.location) {
+          const location = {
+            lat: place.geometry.location.lat(),
+            lng: place.geometry.location.lng()
+          };
+          
+          // Call onChange with the full formatted address and location
+          const fullAddress = place.formatted_address || inputValue;
+          onChange(fullAddress, placeId, location);
+          setInputValue(fullAddress);
+        } else {
+          // Just use the description
+          onChange(inputValue, placeId);
+        }
+      }
+    });
+  };
+
   // Fetch predictions when input changes
   const fetchPredictions = (input: string) => {
-    if (!autocompleteServiceRef.current || !sessionTokenRef.current || input.length < 1 || loadingRef.current) {
+    if (!autocompleteServiceRef.current || !sessionTokenRef.current || input.length < 1 || !googleLoaded) {
       return;
     }
     
-    loadingRef.current = true;
+    setLoading(true);
 
     const request = {
       input,
@@ -142,10 +174,10 @@ export function GooglePlacesAutocomplete({
 
     autocompleteServiceRef.current.getPlacePredictions(
       request,
-      (results, status) => {
-        loadingRef.current = false;
+      (results: any, status: any) => {
+        setLoading(false);
         
-        if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+        if (status === window.google.maps.places.PlacesServiceStatus.OK && results) {
           setPredictions(results);
           setOpen(true);
         } else {
@@ -158,6 +190,8 @@ export function GooglePlacesAutocomplete({
 
   // Handle input change with debounce
   useEffect(() => {
+    if (!googleLoaded) return;
+    
     const timer = setTimeout(() => {
       if (inputValue.trim().length >= 1) {
         fetchPredictions(inputValue);
@@ -168,7 +202,7 @@ export function GooglePlacesAutocomplete({
     }, 300); // 300ms debounce
 
     return () => clearTimeout(timer);
-  }, [inputValue]);
+  }, [inputValue, googleLoaded]);
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,9 +223,9 @@ export function GooglePlacesAutocomplete({
     getPlaceDetails(prediction.place_id);
     setOpen(false);
     
-    // Create a new session token after selection
+    // Create a new session token after selection for quota optimization
     if (window.google && window.google.maps && window.google.maps.places) {
-      sessionTokenRef.current = new google.maps.places.AutocompleteSessionToken();
+      sessionTokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
     }
   };
 
@@ -204,14 +238,22 @@ export function GooglePlacesAutocomplete({
             value={inputValue}
             onChange={handleInputChange}
             placeholder={placeholder}
-            className={cn("pl-9 text-gray-900", className)} // Left padding for the icon
-            autoComplete="off" // Disable browser's native autocomplete
+            className={cn("pl-9 text-gray-900", className)}
+            autoComplete="off"
             name={name}
             required={required}
           />
           <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
             <MapPin className="h-4 w-4" />
           </div>
+          {loading && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </div>
+          )}
         </div>
       </PopoverTrigger>
       
@@ -237,8 +279,14 @@ export function GooglePlacesAutocomplete({
               ))}
             </CommandGroup>
             
-            {predictions.length === 0 && inputValue.trim().length > 0 && (
+            {predictions.length === 0 && inputValue.trim().length > 0 && !loading && (
               <CommandEmpty>No locations found</CommandEmpty>
+            )}
+            
+            {!googleLoaded && (
+              <div className="p-4 text-center text-sm text-gray-500">
+                Loading Google Maps...
+              </div>
             )}
           </CommandList>
         </Command>
