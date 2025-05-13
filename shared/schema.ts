@@ -2,12 +2,26 @@ import { pgTable, text, serial, integer, boolean, timestamp, doublePrecision } f
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Sessions table for user authentication
+export const sessions = pgTable("sessions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
+  isPremium: boolean("is_premium").default(false),
+  premiumUntil: timestamp("premium_until"),
+  resetToken: text("reset_token"),
+  resetTokenExpiry: timestamp("reset_token_expiry"),
+  lastLogin: timestamp("last_login"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -40,13 +54,31 @@ export const carBootSales = pgTable("car_boot_sales", {
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   lastReminder: timestamp("last_reminder"),
+  isConfirmed: boolean("is_confirmed").default(false),
+  confirmationSent: boolean("confirmation_sent").default(false),
+  confirmationSentAt: timestamp("confirmation_sent_at"),
+  confirmationDue: timestamp("confirmation_due"),
+  isFeatured: boolean("is_featured").default(false),
+  viewCount: integer("view_count").default(0),
   userId: integer("user_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Zod validation schemas
+// Session schema
+export const insertSessionSchema = createInsertSchema(sessions).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+  isPremium: true,
+  premiumUntil: true,
+  resetToken: true,
+  resetTokenExpiry: true,
+  lastLogin: true,
   createdAt: true,
 });
 
@@ -55,8 +87,15 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   latitude: true,
   longitude: true,
   lastReminder: true,
+  isConfirmed: true,
+  confirmationSent: true,
+  confirmationSentAt: true,
+  confirmationDue: true,
+  isFeatured: true,
+  viewCount: true,
   userId: true,
   createdAt: true,
+  updatedAt: true,
 }).extend({
   // Make the additional fields optional with defaults
   hasCatering: z.boolean().default(false).optional(),
