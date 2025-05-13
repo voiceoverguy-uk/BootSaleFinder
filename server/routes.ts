@@ -178,7 +178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Weather API endpoint
   app.get("/api/weather", async (req: Request, res: Response) => {
     try {
-      const { location } = req.query;
+      const { location, dayOfWeek } = req.query;
       
       if (!location || typeof location !== 'string') {
         return res.status(400).json({ message: "Location is required" });
@@ -189,6 +189,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const apiKey = process.env.OPENWEATHER_API_KEY;
+
+      // If dayOfWeek is specified, try to get a forecast for that day
+      if (dayOfWeek && typeof dayOfWeek === 'string') {
+        // Use 5-day forecast API for specific day forecasts
+        const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location)},uk&appid=${apiKey}`;
+        
+        const forecastResponse = await fetch(forecastUrl);
+        
+        if (!forecastResponse.ok) {
+          return res.status(forecastResponse.status).json({ 
+            message: `Weather API error: ${forecastResponse.status}`,
+            details: await forecastResponse.text()
+          });
+        }
+        
+        const forecastData = await forecastResponse.json();
+        
+        // Find the forecast for the requested day of week
+        const targetDay = dayOfWeek.toLowerCase();
+        const today = new Date().getDay();
+        const dayMapping = {
+          'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 
+          'thursday': 4, 'friday': 5, 'saturday': 6
+        };
+        
+        const targetDayNum = dayMapping[targetDay as keyof typeof dayMapping];
+        
+        if (targetDayNum === undefined) {
+          return res.status(400).json({ message: "Invalid day of week" });
+        }
+        
+        // Calculate how many days in the future this is
+        let daysAhead = (targetDayNum - today + 7) % 7;
+        if (daysAhead === 0) daysAhead = 7; // If today, get next week
+        
+        // Can only forecast 5 days ahead
+        if (daysAhead > 5) {
+          // Return current weather if the target day is too far ahead
+          console.log(`Requested day ${targetDay} is ${daysAhead} days ahead, using current weather`);
+          const currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)},uk&appid=${apiKey}`;
+          const currentResponse = await fetch(currentUrl);
+          
+          if (!currentResponse.ok) {
+            return res.status(currentResponse.status).json({ 
+              message: `Weather API error: ${currentResponse.status}`,
+              details: await currentResponse.text()
+            });
+          }
+          
+          const currentData = await currentResponse.json();
+          
+          // Add metadata about forecast limitations
+          return res.json({
+            ...currentData,
+            forecast_meta: {
+              is_forecast: false,
+              target_day: targetDay,
+              message: "Weather forecast only available up to 5 days ahead. Showing current weather instead."
+            }
+          });
+        }
+        
+        // Target date for the forecast
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + daysAhead);
+        
+        // Format as YYYY-MM-DD for comparison
+        const targetDateStr = targetDate.toISOString().split('T')[0];
+        
+        // Find forecast entries for the target date (focusing on midday when possible)
+        const dayForecasts = forecastData.list.filter((entry: any) => {
+          const entryDate = entry.dt_txt.split(' ')[0];
+          return entryDate === targetDateStr;
+        });
+        
+        if (dayForecasts.length === 0) {
+          return res.status(404).json({ message: "No forecast available for the requested day" });
+        }
+        
+        // Try to get the forecast for midday (around 12:00 or 15:00)
+        // If not available, use the first forecast of the day
+        const middayForecast = dayForecasts.find((entry: any) => {
+          const time = entry.dt_txt.split(' ')[1];
+          return time.startsWith('12:') || time.startsWith('15:');
+        }) || dayForecasts[0];
+        
+        // Format the response to match the structure of the current weather API
+        const formattedForecast = {
+          ...middayForecast,
+          name: forecastData.city.name,
+          coord: forecastData.city.coord,
+          forecast_meta: {
+            is_forecast: true,
+            target_day: targetDay,
+            target_date: targetDateStr,
+            message: `Weather forecast for ${targetDay}, ${daysAhead} days ahead.`
+          }
+        };
+        
+        return res.json(formattedForecast);
+      }
+      
+      // If no dayOfWeek specified or other cases, fall back to current weather
       const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)},uk&appid=${apiKey}`;
       
       const response = await fetch(url);
@@ -201,7 +304,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const data = await response.json();
-      res.json(data);
+      res.json({
+        ...data,
+        forecast_meta: {
+          is_forecast: false,
+          message: "Current weather conditions."
+        }
+      });
     } catch (error) {
       console.error("Weather API error:", error);
       res.status(500).json({ message: "Failed to fetch weather data" });

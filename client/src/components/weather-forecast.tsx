@@ -22,6 +22,15 @@ interface WeatherData {
     speed: number;
   };
   name: string;
+  // Forecast metadata fields (added by our server)
+  forecast_meta?: {
+    is_forecast: boolean;
+    target_day?: string;
+    target_date?: string;
+    message: string;
+  };
+  // For 5-day forecast data
+  dt_txt?: string;
 }
 
 export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
@@ -35,16 +44,21 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
       setError(null);
       
       try {
-        // Get current weather from OpenWeatherMap API
-        const response = await fetch(
-          `/api/weather?location=${encodeURIComponent(location)}`
-        );
+        // Get weather for the specific day of the week if provided
+        const url = `/api/weather?location=${encodeURIComponent(location)}${
+          dayOfWeek ? `&dayOfWeek=${encodeURIComponent(dayOfWeek)}` : ''
+        }`;
+        
+        console.log('Fetching weather for:', location, dayOfWeek ? `on ${dayOfWeek}` : '');
+        
+        const response = await fetch(url);
         
         if (!response.ok) {
           throw new Error(`Weather API error: ${response.status}`);
         }
         
         const data = await response.json();
+        console.log('Weather data received:', data);
         setWeatherData(data);
       } catch (err) {
         console.error('Error fetching weather data:', err);
@@ -57,7 +71,7 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
     if (location) {
       fetchWeather();
     }
-  }, [location]);
+  }, [location, dayOfWeek]);
 
   const getWeatherIcon = (weatherId: number) => {
     // Weather condition codes: https://openweathermap.org/weather-conditions
