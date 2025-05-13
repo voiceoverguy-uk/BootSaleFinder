@@ -173,6 +173,14 @@ export default function ListingDetail() {
                   </div>
                 </div>
 
+                {/* Weather Forecast - More prominently displayed */}
+                <div className="mb-8">
+                  <WeatherForecast 
+                    location={sale.location}
+                    dayOfWeek={sale.dayOfWeek}
+                  />
+                </div>
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Venue Details</h2>
@@ -206,23 +214,22 @@ export default function ListingDetail() {
                     </ul>
                   </div>
                   
-                  <WeatherForecast 
-                    location={sale.location}
-                    dayOfWeek={sale.dayOfWeek}
-                  />
+                  <div>
+                    {sale.otherInfo && (
+                      <div className="mb-6 bg-gray-50 p-4 rounded-lg">
+                        <div className="flex items-start">
+                          <Info className="h-5 w-5 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <h3 className="font-heading text-lg font-semibold mb-1">Additional Information</h3>
+                            <p className="text-gray-700">{sale.otherInfo}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 
-                {sale.otherInfo && (
-                  <div className="mb-8 bg-gray-50 p-4 rounded-lg">
-                    <div className="flex items-start mb-2">
-                      <Info className="h-5 w-5 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <h3 className="font-heading text-lg font-semibold mb-1">Additional Information</h3>
-                        <p className="text-gray-700">{sale.otherInfo}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                {/* Additional Info is now in the grid above */}
                 
                 <Separator className="my-6" />
                 

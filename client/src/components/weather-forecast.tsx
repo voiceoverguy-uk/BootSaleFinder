@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Cloud, Sun, CloudRain, CloudSnow, CloudLightning, Wind, Loader2 } from 'lucide-react';
+import { capitalizeFirstLetter } from '@/lib/utils';
 
 interface WeatherForecastProps {
   location: string;
@@ -119,17 +120,49 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
 
   const weather = weatherData.weather[0];
 
+  // Format date if we have one from forecast
+  let formattedDate = '';
+  if (weatherData.forecast_meta?.target_date) {
+    const dateParts = weatherData.forecast_meta.target_date.split('-');
+    if (dateParts.length === 3) {
+      const date = new Date(
+        parseInt(dateParts[0]), 
+        parseInt(dateParts[1]) - 1, // Month is 0-indexed
+        parseInt(dateParts[2])
+      );
+      formattedDate = date.toLocaleDateString('en-GB', { 
+        weekday: 'long',
+        day: 'numeric', 
+        month: 'long' 
+      });
+    }
+  }
+  
+  // Determine if this is an actual forecast or current weather
+  const isForecast = weatherData.forecast_meta?.is_forecast === true;
+  
+  // Determine the title of the weather card
+  const weatherTitle = isForecast 
+    ? `Weather Forecast for ${capitalizeFirstLetter(dayOfWeek)}`
+    : `Current Weather in ${weatherData.name}`;
+    
   return (
-    <div className="bg-blue-50 rounded-lg p-4">
+    <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
       <div className="flex items-center mb-3">
         <Cloud className="h-5 w-5 mr-2 text-blue-600" />
-        <h2 className="font-heading text-lg font-semibold text-blue-700">Weather Forecast</h2>
+        <h2 className="font-heading text-lg font-semibold text-blue-700">{weatherTitle}</h2>
       </div>
+      
+      {isForecast && formattedDate && (
+        <div className="mb-3 bg-blue-100 rounded-md p-2 text-blue-800 text-sm font-medium">
+          {formattedDate}
+        </div>
+      )}
       
       <div className="flex items-center mb-3">
         {getWeatherIcon(weather.id)}
         <div className="ml-3">
-          <p className="text-lg font-bold text-blue-800">{tempInCelsius}°C</p>
+          <p className="text-xl font-bold text-blue-800">{tempInCelsius}°C</p>
           <p className="text-sm text-blue-700 capitalize">{weather.description}</p>
         </div>
       </div>
@@ -150,8 +183,12 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
       </div>
       
       <p className="mt-3 text-xs text-blue-600 border-t border-blue-100 pt-2">
-        Current weather for {location}. 
-        Check forecast for {dayOfWeek} before heading out.
+        {weatherData.forecast_meta?.message || `Weather conditions for ${location}.`}
+        {!isForecast && (
+          <span className="block mt-1">
+            Check forecast closer to the event date for more accurate predictions.
+          </span>
+        )}
       </p>
     </div>
   );
