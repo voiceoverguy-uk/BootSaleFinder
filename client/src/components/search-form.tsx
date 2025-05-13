@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GoogleMapsAutocomplete } from "@/components/google-maps-autocomplete";
+import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
 
 // Form schema
 const formSchema = z.object({
@@ -73,7 +73,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
               render={({ field }) => (
                 <FormItem className={compact ? '' : 'md:col-span-2'}>
                   <FormControl>
-                    <GoogleMapsAutocomplete
+                    <GooglePlacesAutocomplete
                       value={field.value}
                       onChange={(value: string) => field.onChange(value)}
                       placeholder="Where are you looking?"
