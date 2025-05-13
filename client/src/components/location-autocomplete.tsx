@@ -14,6 +14,10 @@ const UK_LOCATIONS = [
   'Bradford', 'Coventry', 'Plymouth', 'Sunderland', 'Portsmouth',
   'Aberdeen', 'Norwich', 'Derby', 'Swansea', 'Exeter',
   'Hull', 'Luton', 'Blackpool', 'Preston', 'Middlesbrough',
+  'Wakefield', 'Peterborough', 'Stoke-on-Trent', 'Wolverhampton', 'Bournemouth',
+  'Southend-on-Sea', 'Colchester', 'Swindon', 'Huddersfield', 'Bolton',
+  'Ipswich', 'Milton Keynes', 'Northampton', 'Warrington', 'Canterbury',
+  'Dundee', 'Gloucester', 'Mansfield', 'Burnley', 'Grimsby'
 ];
 
 interface LocationAutocompleteProps {
@@ -44,8 +48,9 @@ export function LocationAutocomplete({
   // Filter locations based on input
   useEffect(() => {
     const normalized = inputValue.toLowerCase().trim();
-    if (normalized.length < 2) {
+    if (normalized.length < 1) {
       setFilteredLocations([]);
+      setOpen(false);
       return;
     }
 
@@ -69,6 +74,13 @@ export function LocationAutocomplete({
     });
     
     setFilteredLocations(filtered);
+    
+    // Open the dropdown if we have filtered results
+    if (filtered.length > 0 && normalized.length >= 1) {
+      setOpen(true);
+    } else {
+      setOpen(false);
+    }
   }, [inputValue]);
 
   // Handle input change
@@ -76,6 +88,19 @@ export function LocationAutocomplete({
     const value = e.target.value;
     setInputValue(value);
     onChange(value);
+    
+    // Open dropdown if we have results and input is at least 2 chars
+    if (value.length >= 2) {
+      // Trigger filtering effect
+      const normalized = value.toLowerCase().trim();
+      const filtered = UK_LOCATIONS.filter(location => 
+        location.toLowerCase().includes(normalized)
+      );
+      
+      if (filtered.length > 0) {
+        setOpen(true);
+      }
+    }
   };
 
   // Handle location selection
@@ -96,37 +121,43 @@ export function LocationAutocomplete({
             onChange={handleInputChange}
             placeholder={placeholder}
             className="pl-9 text-gray-900" // Add left padding for the icon and ensure text is visible
-            onFocus={() => filteredLocations.length > 0 && setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 200)}
+            autoComplete="off" // Disable browser's native autocomplete
             name={name}
             required={required}
           />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </div>
         </div>
       </PopoverTrigger>
       
-      {filteredLocations.length > 0 && (
-        <PopoverContent className="p-0 w-full" align="start">
-          <Command>
-            <CommandList>
-              <CommandGroup>
-                {filteredLocations.map((location) => (
-                  <CommandItem
-                    key={location}
-                    value={location}
-                    onSelect={() => handleSelect(location)}
-                    className="cursor-pointer"
-                  >
-                    {location}
-                    {location.toLowerCase() === inputValue.toLowerCase() && (
-                      <Check className="ml-auto h-4 w-4 text-green-600" />
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      )}
+      <PopoverContent className="p-0 w-full min-w-[300px] max-h-[300px] overflow-auto" align="start" sideOffset={4}>
+        <Command>
+          <CommandList>
+            <CommandGroup>
+              {filteredLocations.map((location) => (
+                <CommandItem
+                  key={location}
+                  value={location}
+                  onSelect={() => handleSelect(location)}
+                  className="cursor-pointer"
+                >
+                  {location}
+                  {location.toLowerCase() === inputValue.toLowerCase() && (
+                    <Check className="ml-auto h-4 w-4 text-green-600" />
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            {filteredLocations.length === 0 && inputValue.trim().length > 0 && (
+              <CommandEmpty>No locations found</CommandEmpty>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
     </Popover>
   );
 }

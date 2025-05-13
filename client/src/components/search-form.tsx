@@ -73,15 +73,12 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
               render={({ field }) => (
                 <FormItem className={compact ? '' : 'md:col-span-2'}>
                   <FormControl>
-                    <div className="relative">
-                      <LocationAutocomplete
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Where are you looking?"
-                        required
-                      />
-                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
-                    </div>
+                    <LocationAutocomplete
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Where are you looking?"
+                      required
+                    />
                   </FormControl>
                 </FormItem>
               )}
