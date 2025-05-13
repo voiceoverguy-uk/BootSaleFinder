@@ -23,8 +23,20 @@ export const carBootSales = pgTable("car_boot_sales", {
   vanPrice: doublePrecision("van_price").notNull(),
   freeParking: boolean("free_parking").notNull(),
   parkingFee: doublePrecision("parking_fee"),
+  // Additional fields as requested
+  hasCatering: boolean("has_catering").default(false),
+  petsAllowed: boolean("pets_allowed").default(false),
+  venueType: text("venue_type").default("outdoor"), // indoor, outdoor, both
+  hasToilets: boolean("has_toilets").default(false),
+  otherInfo: text("other_info"),
+  socialLink: text("social_link"),
+  // Image storage - array of URLs
+  images: text("images").array(),
+  isPremium: boolean("is_premium").default(false),
+  // Contact info
   organiserEmail: text("organiser_email").notNull(),
   organiserPhone: text("organiser_phone").notNull(),
+  // Location and tracking data
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   lastReminder: timestamp("last_reminder"),
@@ -45,6 +57,16 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   lastReminder: true,
   userId: true,
   createdAt: true,
+}).extend({
+  // Make the additional fields optional with defaults
+  hasCatering: z.boolean().default(false).optional(),
+  petsAllowed: z.boolean().default(false).optional(),
+  venueType: z.enum(['indoor', 'outdoor', 'both']).default('outdoor').optional(),
+  hasToilets: z.boolean().default(false).optional(),
+  otherInfo: z.string().optional(),
+  socialLink: z.string().optional(),
+  images: z.array(z.string()).default([]).optional(),
+  isPremium: z.boolean().default(false).optional(),
 });
 
 // Custom type for search parameters

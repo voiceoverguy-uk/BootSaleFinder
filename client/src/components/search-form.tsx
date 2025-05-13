@@ -86,7 +86,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                   <MapPin className="absolute left-3 top-2.5 h-5 w-5 text-gray-500" />
                   <Input
                     placeholder="Enter town, city or postcode"
-                    className="pl-10"
+                    className="pl-10 text-gray-900"
                     {...field}
                   />
                 </div>

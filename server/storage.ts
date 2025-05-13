@@ -72,9 +72,13 @@ export class MemStorage implements IStorage {
   // Fake geocoding function that checks if we have the location in our lookup
   // In a real app, this would call a geocoding API
   private getCoordinatesForLocation(location: string): {latitude: number, longitude: number} | null {
+    const normalizedLocation = location.toLowerCase().trim();
+    
     // Check if location matches any of our records
     for (const [key, coords] of Object.entries(this.locationCoordinates)) {
-      if (location.toLowerCase().includes(key.toLowerCase())) {
+      // More precise matching - if search is for key exactly OR key is within the search term
+      if (normalizedLocation === key.toLowerCase() || 
+          normalizedLocation.includes(key.toLowerCase())) {
         return {
           latitude: coords.lat,
           longitude: coords.lng
@@ -82,7 +86,17 @@ export class MemStorage implements IStorage {
       }
     }
     
-    // If no match, return some default coordinates in the UK
+    // If no match, use a more flexible approach to see if any key is remotely close
+    for (const [key, coords] of Object.entries(this.locationCoordinates)) {
+      if (key.toLowerCase().includes(normalizedLocation)) {
+        return {
+          latitude: coords.lat,
+          longitude: coords.lng
+        };
+      }
+    }
+    
+    // If still no match, return some default coordinates in the UK
     return {
       latitude: 51.5074,
       longitude: -0.1278
