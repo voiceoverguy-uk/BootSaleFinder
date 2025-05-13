@@ -40,18 +40,21 @@ export function ImageUpload({
 
   // Process selected files
   const processFiles = (files: FileList) => {
-    const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB limit
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
+    const MAX_ENCODED_SIZE = 1 * 1024 * 1024; // 1MB after encoding
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     
     Array.from(files).forEach(file => {
       // Check file type
-      if (!file.type.match('image.*')) {
-        console.log('Rejected file: not an image', file.type);
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        alert(`File "${file.name}" is not an accepted image format. Please use JPEG, PNG, GIF or WebP.`);
+        console.log('Rejected file: unsupported type', file.type);
         return;
       }
       
       // Check file size
       if (file.size > MAX_FILE_SIZE) {
-        alert(`Image "${file.name}" exceeds the 2MB size limit. Please compress your image and try again.`);
+        alert(`Image "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the 5MB size limit. Please compress your image and try again.`);
         console.log('Rejected file: too large', file.size);
         return;
       }
@@ -65,9 +68,13 @@ export function ImageUpload({
           try {
             // Get result as string
             const dataUrl = e.target.result.toString();
-            // Ensure it's not too large for the database
-            if (dataUrl.length > 500000) {
-              alert('Image is too large after processing. Please use a smaller or more compressed image.');
+            const encodedSize = dataUrl.length;
+            
+            console.log('Encoded image size:', (encodedSize / 1024).toFixed(2) + 'KB');
+            
+            // Ensure it's not too large for the database - base64 encoding increases file size
+            if (encodedSize > MAX_ENCODED_SIZE) {
+              alert(`Image "${file.name}" is too large after processing (${(encodedSize / (1024 * 1024)).toFixed(1)}MB). Try using a smaller image or compressing it further.`);
               return;
             }
             
@@ -147,8 +154,11 @@ export function ImageUpload({
             </p>
             <p className="text-xs text-gray-500">
               {isPremium 
-                ? `Upload up to ${maxImages} images` 
+                ? `Upload up to ${maxImages} images (max 5MB each)` 
                 : `Upload up to ${freeImages} images (upgrade to premium for ${maxImages})`}
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              Supported formats: JPEG, PNG, GIF, WebP
             </p>
           </div>
         ) : (
@@ -181,14 +191,19 @@ export function ImageUpload({
                 </button>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              {images.length} of {actualMaxImages} images
-              {!isPremium && images.length >= freeImages && (
-                <span className="ml-1 text-amber-600">
-                  (Upgrade to premium for more)
-                </span>
-              )}
-            </p>
+            <div className="text-xs text-gray-500">
+              <p>
+                {images.length} of {actualMaxImages} images 
+                {!isPremium && images.length >= freeImages && (
+                  <span className="ml-1 text-amber-600">
+                    (Upgrade to premium for more)
+                  </span>
+                )}
+              </p>
+              <p className="text-gray-400 mt-1">
+                Supported formats: JPEG, PNG, GIF, WebP (max 5MB each)
+              </p>
+            </div>
           </>
         )}
         
