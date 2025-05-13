@@ -43,23 +43,40 @@ export function GooglePlacesAutocomplete({
 
   // Initialize Google Maps API
   useEffect(() => {
-    // Check if script is already loaded
-    if (window.google && window.google.maps && window.google.maps.places) {
-      initializeServices();
-      return;
-    }
-
-    // Create the script
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_API_KEY}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = initializeServices;
-    document.head.appendChild(script);
-
+    // Function to fetch the Google API key
+    const fetchAndLoadGoogleMaps = async () => {
+      try {
+        // Check if script is already loaded
+        if (window.google && window.google.maps && window.google.maps.places) {
+          initializeServices();
+          return;
+        }
+        
+        // Get API key from server
+        const response = await fetch('/api/config');
+        const config = await response.json();
+        
+        if (!config.googleApiKey) {
+          console.error('Google API key not available');
+          return;
+        }
+        
+        // Create the script
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${config.googleApiKey}&libraries=places`;
+        script.async = true;
+        script.defer = true;
+        script.onload = initializeServices;
+        document.head.appendChild(script);
+      } catch (error) {
+        console.error('Error loading Google Maps API:', error);
+      }
+    };
+    
+    fetchAndLoadGoogleMaps();
+    
     return () => {
-      // Clean up if component is unmounted before script loads
-      script.onload = null;
+      // Nothing to clean up here as we're using an async function
     };
   }, []);
 
