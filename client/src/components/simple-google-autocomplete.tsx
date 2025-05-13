@@ -12,20 +12,7 @@ interface SimpleGoogleAutocompleteProps {
   className?: string;
 }
 
-interface GooglePrediction {
-  description: string;
-  place_id: string;
-  structured_formatting: {
-    main_text: string;
-    secondary_text: string;
-  };
-  terms: Array<{
-    offset: number;
-    value: string;
-  }>;
-}
-
-// Create a Google Places Autocomplete with custom UI
+// Create a direct Google Places Autocomplete implementation
 export function SimpleGoogleAutocomplete({
   value,
   onChange,
@@ -35,149 +22,145 @@ export function SimpleGoogleAutocomplete({
   className
 }: SimpleGoogleAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<any>(null);
   const [loading, setLoading] = useState(false);
-  const [scriptLoaded, setScriptLoaded] = useState(false);
-  const [predictions, setPredictions] = useState<GooglePrediction[]>([]);
-  const [showPredictions, setShowPredictions] = useState(false);
-  const autocompleteServiceRef = useRef<any>(null);
-  const placesServiceRef = useRef<any>(null);
   const [inputValue, setInputValue] = useState(value);
+  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Load the Google Maps API script
+  // Fetch the API key
   useEffect(() => {
-    // Skip if already loaded
-    if (window.google?.maps?.places) {
-      setScriptLoaded(true);
-      return;
-    }
-
-    const loadScript = async () => {
+    const fetchApiKey = async () => {
       try {
-        setLoading(true);
-        // Fetch the API key from our backend
         const response = await fetch('/api/config');
         const data = await response.json();
         
         if (!data.googleApiKey) {
           console.error('Google API key not available');
-          setLoading(false);
+          setError('Google API key not available');
           return;
         }
-
-        // Create callback function
-        window.initAutocompleteCallback = () => {
-          setScriptLoaded(true);
-          setLoading(false);
-        };
-
-        // Create the script tag
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${data.googleApiKey}&libraries=places&callback=initAutocompleteCallback`;
-        script.async = true;
-        script.defer = true;
-        document.head.appendChild(script);
+        
+        setApiKey(data.googleApiKey);
       } catch (error) {
-        console.error('Error loading Google Maps script:', error);
+        console.error('Error fetching API key:', error);
+        setError('Error fetching API key');
+      }
+    };
+    
+    fetchApiKey();
+  }, []);
+
+  // Load the Google Maps API script and initialize autocomplete
+  useEffect(() => {
+    if (!apiKey || !inputRef.current) return;
+    
+    // Only load if not already loaded
+    if (window.google?.maps?.places) {
+      initializeAutocomplete();
+      return;
+    }
+    
+    setLoading(true);
+    
+    // Function to initialize Google Autocomplete
+    const initializeAutocomplete = () => {
+      try {
+        // Debug to verify script loaded
+        console.log('Initializing Google Autocomplete. Script loaded:', !!window.google?.maps?.places);
+        
+        // Create the autocomplete instance directly on the input element
+        autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
+          componentRestrictions: { country: 'uk' },
+          fields: ['place_id', 'geometry', 'formatted_address', 'name', 'address_components'],
+          types: ['geocode', 'establishment', 'address']
+        });
+        
+        // Add listener for place selection
+        autocompleteRef.current.addListener('place_changed', () => {
+          const place = autocompleteRef.current.getPlace();
+          
+          console.log('Place selected:', place); // Debug log
+          
+          if (!place.geometry) {
+            console.warn('Place selected has no geometry');
+            return;
+          }
+          
+          // Get place details
+          const placeId = place.place_id;
+          const location = {
+            lat: place.geometry.location.lat(),
+            lng: place.geometry.location.lng()
+          };
+          
+          // Use formatted_address to ensure we have the full address
+          const address = place.formatted_address || place.name || '';
+          
+          // Update internal state and notify parent component
+          setInputValue(address);
+          onChange(address, placeId, location);
+        });
+        
+        setLoading(false);
+      } catch (error) {
+        console.error('Error initializing Google Autocomplete:', error);
+        setError('Error initializing Google Autocomplete');
         setLoading(false);
       }
     };
 
-    loadScript();
-
-    // Cleanup function
-    return () => {
-      window.initAutocompleteCallback = undefined as any;
+    // Setup callback function
+    window.initGoogleMapsCallback = () => {
+      console.log('Google Maps script loaded successfully');
+      initializeAutocomplete();
     };
-  }, []);
-
-  // Initialize Google Maps services
-  useEffect(() => {
-    if (!scriptLoaded) return;
-
-    try {
-      autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService();
-      placesServiceRef.current = new window.google.maps.places.PlacesService(document.createElement('div'));
-    } catch (error) {
-      console.error('Error initializing Google Maps services:', error);
-    }
-  }, [scriptLoaded]);
-
-  // Handle input change and fetch predictions
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setInputValue(value);
-    onChange(value); // Update parent component with raw input
-
-    if (!scriptLoaded || !autocompleteServiceRef.current || value.length < 2) {
-      setPredictions([]);
-      setShowPredictions(false);
-      return;
-    }
-
-    autocompleteServiceRef.current.getPlacePredictions(
-      {
-        input: value,
-        componentRestrictions: { country: 'uk' },
-        types: ['geocode', 'establishment', 'address']
-      },
-      (predictions: GooglePrediction[] | null, status: string) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
-          setPredictions(predictions);
-          setShowPredictions(true);
-        } else {
-          setPredictions([]);
-          setShowPredictions(false);
-        }
-      }
-    );
-  };
-
-  // Handle prediction selection
-  const handleSelect = (prediction: GooglePrediction) => {
-    setInputValue(prediction.description);
-    setShowPredictions(false);
     
-    // Get place details
-    placesServiceRef.current.getDetails(
-      { 
-        placeId: prediction.place_id,
-        fields: ['geometry', 'formatted_address', 'name']
-      },
-      (place: any, status: string) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && place) {
-          // Extract location data
-          const location = place.geometry?.location ? {
-            lat: place.geometry.location.lat(),
-            lng: place.geometry.location.lng()
-          } : undefined;
-          
-          // Call onChange with all details
-          onChange(prediction.description, prediction.place_id, location);
-        } else {
-          // Just use the prediction text if details unavailable
-          onChange(prediction.description, prediction.place_id);
-        }
-      }
-    );
-  };
-
-  // Handle clicking outside to close predictions
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (inputRef.current && !inputRef.current.contains(e.target as Node)) {
-        setShowPredictions(false);
-      }
+    // Create and append script tag
+    const script = document.createElement('script');
+    script.id = 'google-maps-script';
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initGoogleMapsCallback`;
+    script.async = true;
+    script.defer = true;
+    script.onerror = (error) => {
+      console.error('Error loading Google Maps script:', error);
+      setError('Error loading Google Maps script');
+      setLoading(false);
     };
-
-    document.addEventListener('mousedown', handleClickOutside);
+    
+    // Remove any existing scripts first
+    const existingScript = document.getElementById('google-maps-script');
+    if (existingScript) {
+      existingScript.remove();
+    }
+    
+    document.head.appendChild(script);
+    
+    // Cleanup
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.initGoogleMapsCallback = undefined as any;
+      if (autocompleteRef.current) {
+        // Clean up event listeners if possible
+        window.google?.maps?.event?.clearInstanceListeners(autocompleteRef.current);
+      }
     };
-  }, []);
+  }, [apiKey, onChange]);
+
+  // Update input value when prop changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  // Handle direct input changes (without place selection)
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+    onChange(e.target.value);
+  };
 
   return (
-    <div className="relative" ref={inputRef}>
+    <div className="relative">
       <Input
+        ref={inputRef}
         value={inputValue}
         onChange={handleInputChange}
         placeholder={placeholder}
@@ -185,11 +168,6 @@ export function SimpleGoogleAutocomplete({
         autoComplete="off"
         name={name}
         required={required}
-        onFocus={() => {
-          if (predictions.length > 0) {
-            setShowPredictions(true);
-          }
-        }}
       />
       <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
         <MapPin className="h-4 w-4" />
@@ -205,26 +183,9 @@ export function SimpleGoogleAutocomplete({
         </div>
       )}
       
-      {/* Predictions dropdown */}
-      {showPredictions && predictions.length > 0 && (
-        <div className="absolute z-50 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 max-h-60 overflow-auto">
-          {predictions.map((prediction) => (
-            <div
-              key={prediction.place_id}
-              className="p-2 hover:bg-gray-100 cursor-pointer flex items-start"
-              onClick={() => handleSelect(prediction)}
-            >
-              <MapPin className="h-4 w-4 mr-2 mt-0.5 shrink-0 text-gray-500" />
-              <div>
-                <div className="font-medium">{prediction.structured_formatting.main_text}</div>
-                <div className="text-sm text-gray-500">{prediction.structured_formatting.secondary_text}</div>
-              </div>
-            </div>
-          ))}
-          <div className="p-1 text-right text-xs text-gray-400 border-t">
-            powered by Google
-          </div>
-        </div>
+      {/* Error message */}
+      {error && (
+        <div className="text-xs text-red-500 mt-1">{error}</div>
       )}
     </div>
   );
@@ -234,6 +195,6 @@ export function SimpleGoogleAutocomplete({
 declare global {
   interface Window {
     google: any;
-    initAutocompleteCallback: () => void;
+    initGoogleMapsCallback: () => void;
   }
 }
