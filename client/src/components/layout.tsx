@@ -82,12 +82,12 @@ export default function Layout({ children }: LayoutProps) {
                 </Link>
                 <Link href="/search">
                   <div className="text-gray-600 hover:text-primary px-3 py-2 rounded-md text-sm font-medium cursor-pointer">
-                    Find Sales
+                    Car Boot Sales Near Me
                   </div>
                 </Link>
                 <Link href="/list-sale">
                   <div className="text-gray-600 hover:text-primary px-3 py-2 rounded-md text-sm font-medium cursor-pointer">
-                    List Your Sale
+                    List Your Car Boot Sale
                   </div>
                 </Link>
               </nav>
@@ -111,7 +111,7 @@ export default function Layout({ children }: LayoutProps) {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/list-sale')}>
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      <span>List a Sale</span>
+                      <span>List Your Car Boot Sale</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
@@ -170,7 +170,7 @@ export default function Layout({ children }: LayoutProps) {
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <Search className="inline-block mr-2 h-5 w-5" />
-                  Find Sales
+                  Car Boot Sales Near Me
                 </div>
               </Link>
               <Link href="/list-sale">
@@ -179,7 +179,7 @@ export default function Layout({ children }: LayoutProps) {
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <PlusCircle className="inline-block mr-2 h-5 w-5" />
-                  List Your Sale
+                  List Your Car Boot Sale
                 </div>
               </Link>
               
