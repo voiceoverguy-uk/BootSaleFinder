@@ -10,6 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout";
 import { LocationAutocomplete } from "@/components/location-autocomplete";
+import { ImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -161,9 +162,11 @@ export default function ListingForm() {
                       <FormItem>
                         <FormLabel>Town/City</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="e.g. Leeds" 
-                            {...field} 
+                          <LocationAutocomplete
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Start typing a city name..."
+                            required={true}
                           />
                         </FormControl>
                         <FormDescription>
@@ -541,20 +544,32 @@ export default function ListingForm() {
                     )}
                   />
                   
-                  {isPremium && (
-                    <div className="mt-4 pl-7">
-                      <p className="text-sm text-gray-600 mb-2">Upload up to 10 photos (first 2 are free)</p>
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                        <div className="flex items-center justify-center">
-                          <svg className="h-12 w-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                          </svg>
-                        </div>
-                        <p className="mt-2 text-sm text-gray-600">Drag and drop images, or click to upload</p>
-                        <p className="mt-1 text-xs text-gray-400">(Coming Soon)</p>
-                      </div>
-                    </div>
-                  )}
+                  <div className="mt-4 pl-7">
+                    <FormField
+                      control={form.control}
+                      name="images"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Photos {isPremium ? '(up to 10)' : '(up to 2)'}</FormLabel>
+                          <FormControl>
+                            <ImageUpload
+                              maxImages={10}
+                              freeImages={2}
+                              isPremium={isPremium}
+                              initialImages={field.value}
+                              onImagesChange={(images) => {
+                                field.onChange(images);
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Photos help attract more buyers to your sale
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
                 
                 <div className="mt-6">

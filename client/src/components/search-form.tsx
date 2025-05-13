@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, CalendarIcon, MapPin } from "lucide-react";
+import { Search, CalendarIcon } from "lucide-react";
+import { LocationAutocomplete } from "@/components/location-autocomplete";
 import { Slider } from "@/components/ui/slider";
 
 // Define the type for our form
@@ -82,14 +83,12 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                 <FormLabel>Where are you looking?</FormLabel>
               )}
               <FormControl>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-2.5 h-5 w-5 text-gray-500" />
-                  <Input
-                    placeholder="Enter town, city or postcode"
-                    className="pl-10 text-gray-900"
-                    {...field}
-                  />
-                </div>
+                <LocationAutocomplete
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Enter town, city or postcode"
+                  required={true}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
