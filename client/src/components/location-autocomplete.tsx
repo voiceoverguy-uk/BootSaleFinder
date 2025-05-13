@@ -1,19 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
-import { useClickOutside } from '@mantine/hooks';
 import { Input } from '@/components/ui/input';
-import { MapPin } from 'lucide-react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-// List of UK cities and towns to autocomplete from
+// UK cities/towns to include in autocomplete
 const UK_LOCATIONS = [
-  'London', 'Manchester', 'Birmingham', 'Leeds', 'Glasgow', 'Sheffield', 
-  'Liverpool', 'Edinburgh', 'Bristol', 'Cardiff', 'Newcastle', 'Belfast',
-  'Leicester', 'Coventry', 'Nottingham', 'Wakefield', 'York', 'Bath',
-  'Portsmouth', 'Southampton', 'Oxford', 'Cambridge', 'Brighton', 'Reading',
-  'Plymouth', 'Exeter', 'Bournemouth', 'Swansea', 'Aberdeen', 'Dundee',
-  'Sunderland', 'Norwich', 'Blackpool', 'Preston', 'Bradford', 'Chester',
-  'Derby', 'Wolverhampton', 'Plymouth', 'Stoke-on-Trent', 'Middlesbrough',
-  'Luton', 'Milton Keynes', 'Watford', 'Northampton', 'Canterbury',
-  'Warrington', 'Huddersfield', 'Blackburn', 'Bolton', 'Peterborough'
+  'London', 'Manchester', 'Birmingham', 'Glasgow', 'Edinburgh', 
+  'Liverpool', 'Leeds', 'Sheffield', 'Bristol', 'Newcastle',
+  'Cardiff', 'Belfast', 'York', 'Oxford', 'Cambridge',
+  'Nottingham', 'Leicester', 'Southampton', 'Reading', 'Brighton',
+  'Bradford', 'Coventry', 'Plymouth', 'Sunderland', 'Portsmouth',
+  'Aberdeen', 'Norwich', 'Derby', 'Swansea', 'Exeter',
+  'Hull', 'Luton', 'Blackpool', 'Preston', 'Middlesbrough',
 ];
 
 interface LocationAutocompleteProps {
@@ -27,65 +27,106 @@ interface LocationAutocompleteProps {
 export function LocationAutocomplete({ 
   value, 
   onChange, 
-  placeholder = "Enter a location", 
-  name,
-  required = false
+  placeholder = "Enter location", 
+  required = false,
+  name 
 }: LocationAutocompleteProps) {
-  const [isFocused, setIsFocused] = useState(false);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const ref = useClickOutside(() => setIsFocused(false));
+  const [open, setOpen] = useState(false);
+  const [inputValue, setInputValue] = useState(value);
+  const [filteredLocations, setFilteredLocations] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Update input value when prop changes
   useEffect(() => {
-    if (value && isFocused) {
-      const lowercaseValue = value.toLowerCase();
-      const filtered = UK_LOCATIONS.filter(location => 
-        location.toLowerCase().includes(lowercaseValue)
-      ).slice(0, 5); // Limit to 5 suggestions
-      setSuggestions(filtered);
-    } else {
-      setSuggestions([]);
-    }
-  }, [value, isFocused]);
+    setInputValue(value);
+  }, [value]);
 
+  // Filter locations based on input
+  useEffect(() => {
+    const normalized = inputValue.toLowerCase().trim();
+    if (normalized.length < 2) {
+      setFilteredLocations([]);
+      return;
+    }
+
+    const filtered = UK_LOCATIONS.filter(location => 
+      location.toLowerCase().includes(normalized)
+    ).sort((a, b) => {
+      // Sort exact matches first, then by starts with, then alphabetically
+      const aLower = a.toLowerCase();
+      const bLower = b.toLowerCase();
+      
+      if (aLower === normalized && bLower !== normalized) return -1;
+      if (aLower !== normalized && bLower === normalized) return 1;
+      
+      const aStartsWith = aLower.startsWith(normalized);
+      const bStartsWith = bLower.startsWith(normalized);
+      
+      if (aStartsWith && !bStartsWith) return -1;
+      if (!aStartsWith && bStartsWith) return 1;
+      
+      return a.localeCompare(b);
+    });
+    
+    setFilteredLocations(filtered);
+  }, [inputValue]);
+
+  // Handle input change
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setInputValue(value);
+    onChange(value);
+  };
+
+  // Handle location selection
   const handleSelect = (location: string) => {
+    setInputValue(location);
     onChange(location);
-    setSuggestions([]);
-    setIsFocused(false);
+    setOpen(false);
+    inputRef.current?.focus();
   };
 
   return (
-    <div ref={ref} className="relative">
-      <div className="relative">
-        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-          <MapPin size={16} />
-        </span>
-        <Input
-          ref={inputRef}
-          type="text"
-          name={name}
-          value={value}
-          placeholder={placeholder}
-          className="pl-10"
-          required={required}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setIsFocused(true)}
-        />
-      </div>
-      
-      {suggestions.length > 0 && isFocused && (
-        <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-md border border-gray-200 py-1 max-h-60 overflow-auto">
-          {suggestions.map((suggestion, index) => (
-            <div
-              key={index}
-              className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm"
-              onClick={() => handleSelect(suggestion)}
-            >
-              {suggestion}
-            </div>
-          ))}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <div className="relative">
+          <Input
+            ref={inputRef}
+            value={inputValue}
+            onChange={handleInputChange}
+            placeholder={placeholder}
+            className="pl-9 text-gray-900" // Add left padding for the icon and ensure text is visible
+            onFocus={() => filteredLocations.length > 0 && setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 200)}
+            name={name}
+            required={required}
+          />
         </div>
+      </PopoverTrigger>
+      
+      {filteredLocations.length > 0 && (
+        <PopoverContent className="p-0 w-full" align="start">
+          <Command>
+            <CommandList>
+              <CommandGroup>
+                {filteredLocations.map((location) => (
+                  <CommandItem
+                    key={location}
+                    value={location}
+                    onSelect={() => handleSelect(location)}
+                    className="cursor-pointer"
+                  >
+                    {location}
+                    {location.toLowerCase() === inputValue.toLowerCase() && (
+                      <Check className="ml-auto h-4 w-4 text-green-600" />
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
       )}
-    </div>
+    </Popover>
   );
 }

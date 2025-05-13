@@ -1,30 +1,24 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Search, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { 
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Search, CalendarIcon } from "lucide-react";
-import { LocationAutocomplete } from "@/components/location-autocomplete";
 import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LocationAutocomplete } from "@/components/location-autocomplete";
 
-// Define the type for our form
+// Form schema
+const formSchema = z.object({
+  location: z.string().min(2, "Location is required"),
+  radius: z.number().min(1).max(50),
+  dayOfWeek: z.string().optional(),
+  date: z.string().optional(),
+});
+
 interface SearchFormProps {
   compact?: boolean;
   initialValues?: {
@@ -35,17 +29,9 @@ interface SearchFormProps {
   };
 }
 
-// Form schema for validation
-const formSchema = z.object({
-  location: z.string().min(2, "Please enter a location"),
-  radius: z.number().min(5).max(50),
-  dayOfWeek: z.string().optional(),
-  date: z.string().optional(),
-});
-
 export default function SearchForm({ compact = false, initialValues }: SearchFormProps) {
-  const [, setLocation] = useLocation();
-  const [radiusValue, setRadiusValue] = useState(initialValues?.radius || 10);
+  const [, navigate] = useLocation();
+  const [radius, setRadius] = useState(initialValues?.radius || 10);
   
   // Initialize form with react-hook-form
   const form = useForm<z.infer<typeof formSchema>>({
@@ -53,138 +39,126 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
     defaultValues: {
       location: initialValues?.location || "",
       radius: initialValues?.radius || 10,
-      dayOfWeek: initialValues?.dayOfWeek || "",
+      dayOfWeek: initialValues?.dayOfWeek || "any",
       date: initialValues?.date || "",
     },
   });
-
+  
   // Handle form submission
   function onSubmit(values: z.infer<typeof formSchema>) {
     const searchParams = new URLSearchParams();
+    searchParams.append("location", values.location);
+    searchParams.append("radius", values.radius.toString());
     
-    if (values.location) searchParams.append("location", values.location);
-    if (values.radius) searchParams.append("radius", values.radius.toString());
-    if (values.dayOfWeek) searchParams.append("dayOfWeek", values.dayOfWeek);
-    if (values.date) searchParams.append("date", values.date);
+    if (values.dayOfWeek && values.dayOfWeek !== "any") {
+      searchParams.append("dayOfWeek", values.dayOfWeek);
+    }
     
-    // Navigate to search page with params
-    setLocation(`/search?${searchParams.toString()}`);
+    if (values.date) {
+      searchParams.append("date", values.date);
+    }
+    
+    navigate(`/search?${searchParams.toString()}`);
   }
-
+  
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="location"
-          render={({ field }) => (
-            <FormItem>
-              {!compact && (
-                <FormLabel>Where are you looking?</FormLabel>
-              )}
-              <FormControl>
-                <LocationAutocomplete
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Enter town, city or postcode"
-                  required={true}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="radius"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex justify-between">
-                <span>Search radius:</span> 
-                <span className="font-medium">{radiusValue} miles</span>
-              </FormLabel>
-              <FormControl>
-                <Slider
-                  min={5}
-                  max={50}
-                  step={5}
-                  value={[field.value]}
-                  onValueChange={(value) => {
-                    field.onChange(value[0]);
-                    setRadiusValue(value[0]);
-                  }}
-                  className="py-4"
-                />
-              </FormControl>
-              <div className="flex justify-between text-xs text-gray-500">
-                <span>5 miles</span>
-                <span>25 miles</span>
-                <span>50 miles</span>
-              </div>
-            </FormItem>
-          )}
-        />
-        
-        <div className={compact ? "space-y-4" : "grid grid-cols-2 gap-3"}>
-          <FormField
-            control={form.control}
-            name="date"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date (optional)</FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <CalendarIcon className="absolute left-3 top-2.5 h-5 w-5 text-gray-500" />
-                    <Input
-                      type="date"
-                      className="pl-10"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="dayOfWeek"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Day of week (optional)</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value}
-                >
+    <div className="w-full">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className={`grid gap-4 ${compact ? 'grid-cols-1' : 'md:grid-cols-4'}`}>
+            {/* Location Field */}
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem className={compact ? '' : 'md:col-span-2'}>
                   <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Any day" />
-                    </SelectTrigger>
+                    <div className="relative">
+                      <LocationAutocomplete
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Where are you looking?"
+                        required
+                      />
+                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
+                    </div>
                   </FormControl>
-                  <SelectContent>
-                    <SelectItem value="any">Any day</SelectItem>
-                    <SelectItem value="monday">Monday</SelectItem>
-                    <SelectItem value="tuesday">Tuesday</SelectItem>
-                    <SelectItem value="wednesday">Wednesday</SelectItem>
-                    <SelectItem value="thursday">Thursday</SelectItem>
-                    <SelectItem value="friday">Friday</SelectItem>
-                    <SelectItem value="saturday">Saturday</SelectItem>
-                    <SelectItem value="sunday">Sunday</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
+                </FormItem>
+              )}
+            />
+            
+            {/* Day of Week Select */}
+            {!compact && (
+              <FormField
+                control={form.control}
+                name="dayOfWeek"
+                render={({ field }) => (
+                  <FormItem>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="text-gray-900">
+                        <SelectValue placeholder="Any day" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="any">Any day</SelectItem>
+                        <SelectItem value="monday">Monday</SelectItem>
+                        <SelectItem value="tuesday">Tuesday</SelectItem>
+                        <SelectItem value="wednesday">Wednesday</SelectItem>
+                        <SelectItem value="thursday">Thursday</SelectItem>
+                        <SelectItem value="friday">Friday</SelectItem>
+                        <SelectItem value="saturday">Saturday</SelectItem>
+                        <SelectItem value="sunday">Sunday</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
             )}
-          />
-        </div>
-        
-        <Button type="submit" className="w-full bg-primary hover:bg-primary/90">
-          <Search className="h-4 w-4 mr-2" />
-          <span>Find Car Boot Sales</span>
-        </Button>
-      </form>
-    </Form>
+            
+            {/* Submit Button */}
+            <FormItem>
+              <Button 
+                type="submit" 
+                className="w-full bg-primary hover:bg-primary/90"
+              >
+                <Search className="mr-2 h-4 w-4" />
+                Search
+              </Button>
+            </FormItem>
+          </div>
+          
+          {/* Radius Slider */}
+          <div className="pt-2">
+            <FormField
+              control={form.control}
+              name="radius"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Slider
+                      min={1}
+                      max={50}
+                      step={1}
+                      value={[field.value]}
+                      onValueChange={(values) => {
+                        field.onChange(values[0]);
+                        setRadius(values[0]);
+                      }}
+                    />
+                  </FormControl>
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>1 mile</span>
+                    <span>{radius} miles</span>
+                    <span>50 miles</span>
+                  </div>
+                </FormItem>
+              )}
+            />
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 }

@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Custom styles */
+input, textarea, select {
+  color: #333 !important; /* Ensure text in inputs is always dark */
+}
+
 :root {
   /* AirBnB inspired colors */
   --background: 0 0% 100%;
