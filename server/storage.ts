@@ -57,6 +57,7 @@ export class MemStorage implements IStorage {
     "Nottingham": {lat: 52.9548, lng: -1.1581},
     "Southampton": {lat: 50.9097, lng: -1.4044},
     "York": {lat: 53.9599, lng: -1.0873},
+    "Wakefield": {lat: 53.6830, lng: -1.4990},
   };
 
   constructor() {
@@ -72,13 +73,13 @@ export class MemStorage implements IStorage {
   // Fake geocoding function that checks if we have the location in our lookup
   // In a real app, this would call a geocoding API
   private getCoordinatesForLocation(location: string): {latitude: number, longitude: number} | null {
+    if (!location) return null;
+    
     const normalizedLocation = location.toLowerCase().trim();
     
-    // Check if location matches any of our records
+    // Exact match first
     for (const [key, coords] of Object.entries(this.locationCoordinates)) {
-      // More precise matching - if search is for key exactly OR key is within the search term
-      if (normalizedLocation === key.toLowerCase() || 
-          normalizedLocation.includes(key.toLowerCase())) {
+      if (normalizedLocation === key.toLowerCase()) {
         return {
           latitude: coords.lat,
           longitude: coords.lng
@@ -86,7 +87,17 @@ export class MemStorage implements IStorage {
       }
     }
     
-    // If no match, use a more flexible approach to see if any key is remotely close
+    // Then check for location contains key
+    for (const [key, coords] of Object.entries(this.locationCoordinates)) {
+      if (normalizedLocation.includes(key.toLowerCase())) {
+        return {
+          latitude: coords.lat,
+          longitude: coords.lng
+        };
+      }
+    }
+    
+    // Then check if key contains location
     for (const [key, coords] of Object.entries(this.locationCoordinates)) {
       if (key.toLowerCase().includes(normalizedLocation)) {
         return {
@@ -96,11 +107,11 @@ export class MemStorage implements IStorage {
       }
     }
     
-    // If still no match, return some default coordinates in the UK
-    return {
-      latitude: 51.5074,
-      longitude: -0.1278
-    };
+    // Log the location that wasn't found for debugging
+    console.log(`Location coordinates not found for: ${location}`);
+    
+    // Return null instead of default coordinates so search filtering works properly
+    return null;
   }
   
   // Calculate distance between two coordinates in miles (using Haversine formula)
