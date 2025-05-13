@@ -1,12 +1,171 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertCarBootSaleSchema, searchParamsSchema } from "@shared/schema";
+import { insertCarBootSaleSchema, searchParamsSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod-validation-error";
-// Using global fetch() which is available in Node.js
+import bcrypt from "bcrypt";
+
+// Middleware to check if user is authenticated
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
+  if (req.session && req.session.userId) {
+    return next();
+  }
+  
+  return res.status(401).json({ message: "Authentication required" });
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      // Check if email already exists
+      const existingEmail = await storage.getUserByEmail(userData.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already in use" });
+      }
+      
+      // Hash password
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
+      
+      // Create user with hashed password
+      const user = await storage.createUser({
+        ...userData,
+        password: hashedPassword
+      });
+      
+      // Return user without password
+      const { password, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      } else {
+        console.error("Registration error:", error);
+        res.status(500).json({ message: "Failed to register user" });
+      }
+    }
+  });
+  
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+      
+      // Find user by username
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // Compare passwords
+      const passwordMatch = await bcrypt.compare(password, user.password);
+      if (!passwordMatch) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // Set session
+      req.session.userId = user.id;
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Failed to log in" });
+    }
+  });
+  
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session.destroy(err => {
+      if (err) {
+        return res.status(500).json({ message: "Failed to log out" });
+      }
+      res.clearCookie("connect.sid");
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+  
+  app.get("/api/auth/me", async (req: Request, res: Response) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    
+    try {
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Return user without password
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Auth error:", error);
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+  
+  // Get user's car boot sales
+  app.get("/api/car-boot-sales/user", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId as number;
+      const sales = await storage.getCarBootSalesByUser(userId);
+      res.json(sales);
+    } catch (error) {
+      console.error("Error fetching user's listings:", error);
+      res.status(500).json({ message: "Failed to fetch user's listings" });
+    }
+  });
+  
+  // Confirm a car boot sale
+  app.post("/api/car-boot-sales/:id/confirm", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ID format" });
+      }
+      
+      // Get the sale
+      const sale = await storage.getCarBootSale(id);
+      if (!sale) {
+        return res.status(404).json({ message: "Car boot sale not found" });
+      }
+      
+      // Check if the user owns this listing
+      if (sale.userId !== req.session.userId) {
+        return res.status(403).json({ message: "Not authorized to confirm this listing" });
+      }
+      
+      // Update the sale
+      const updatedSale = await storage.updateCarBootSale(id, {
+        isConfirmed: true,
+        confirmationSent: true,
+        confirmationSentAt: new Date(),
+      });
+      
+      res.json(updatedSale);
+    } catch (error) {
+      console.error("Confirmation error:", error);
+      res.status(500).json({ message: "Failed to confirm listing" });
+    }
+  });
+  
   // Weather API endpoint
   app.get("/api/weather", async (req: Request, res: Response) => {
     try {
