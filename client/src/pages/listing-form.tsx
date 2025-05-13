@@ -564,6 +564,25 @@ export default function ListingForm() {
                           <FormDescription>
                             Get featured placement, upload up to 10 photos, and more visibility
                           </FormDescription>
+                          <div className="mt-2 text-xs text-gray-500 grid grid-cols-2 gap-2">
+                            <div>
+                              <p className="font-semibold">Free listing includes:</p>
+                              <ul className="mt-1 space-y-1">
+                                <li>• Up to 2 images only</li>
+                                <li>• Limited to one listing per week</li>
+                                <li>• Standard placement in search</li>
+                              </ul>
+                            </div>
+                            <div>
+                              <p className="font-semibold">Premium listing includes:</p>
+                              <ul className="mt-1 space-y-1">
+                                <li>• Up to 10 images</li>
+                                <li>• Featured placement in search</li>
+                                <li>• Unlimited listings</li>
+                                <li>• Priority support</li>
+                              </ul>
+                            </div>
+                          </div>
                         </div>
                       </FormItem>
                     )}
@@ -588,7 +607,12 @@ export default function ListingForm() {
                             />
                           </FormControl>
                           <FormDescription>
-                            Photos help attract more buyers to your sale
+                            Photos help attract more buyers to your sale.
+                            {!isPremium && (
+                              <span className="block mt-1 text-amber-600 font-medium">
+                                Free accounts are limited to 2 photos only.
+                              </span>
+                            )}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
