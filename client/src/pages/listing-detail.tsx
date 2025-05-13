@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
-import { Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail } from "lucide-react";
+import { 
+  Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
+  Coffee, Dog, Cloud, Building, Info, Facebook, Instagram, AlertCircle
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -44,19 +47,40 @@ export default function ListingDetail() {
         ) : sale ? (
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-              {/* Header image - in a real app, we'd use the sale's image */}
+              {/* Header image - show premium badge and the first image if available */}
               <div className="h-64 bg-gray-300 relative">
                 <img 
-                  src="https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=1400&h=500&q=80" 
+                  src={sale.images && sale.images.length > 0 
+                    ? sale.images[0] 
+                    : "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=1400&h=500&q=80"} 
                   alt={sale.name} 
                   className="w-full h-full object-cover" 
                 />
-                <div className="absolute top-4 right-4">
+                <div className="absolute top-4 right-4 flex flex-col gap-2">
                   <Badge className="bg-primary text-white text-sm px-3 py-1">
                     {capitalizeFirstLetter(sale.dayOfWeek)}
                   </Badge>
+                  {sale.isPremium && (
+                    <Badge className="bg-amber-500 text-white text-sm px-3 py-1">
+                      Premium
+                    </Badge>
+                  )}
                 </div>
               </div>
+              
+              {/* Show gallery if there are multiple images */}
+              {sale.images && sale.images.length > 1 && (
+                <div className="p-4 bg-gray-100">
+                  <h3 className="font-heading text-sm font-medium mb-2 text-gray-700">More Photos</h3>
+                  <div className="grid grid-cols-5 gap-2">
+                    {sale.images.slice(1).map((image, i) => (
+                      <div key={i} className="h-16 w-full rounded overflow-hidden">
+                        <img src={image} alt={`${sale.name} photo ${i+2}`} className="h-full w-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               
               {/* Content */}
               <div className="p-6 md:p-8">
@@ -92,7 +116,7 @@ export default function ListingDetail() {
                         <span>
                           {sale.freeParking 
                             ? "Free parking for visitors" 
-                            : `ParkingMeter fee: £${sale.parkingFee?.toFixed(2)} per vehicle`
+                            : `Parking fee: £${sale.parkingFee?.toFixed(2)} per vehicle`
                           }
                         </span>
                       </li>
@@ -114,9 +138,71 @@ export default function ListingDetail() {
                           {sale.organiserPhone}
                         </a>
                       </li>
+                      {sale.socialLink && (
+                        <li className="flex items-center">
+                          <Facebook className="h-5 w-5 mr-3 text-primary" />
+                          <a href={sale.socialLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            Visit Social Page
+                          </a>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                  <div>
+                    <h2 className="font-heading text-lg font-semibold mb-3">Venue Details</h2>
+                    <ul className="space-y-2">
+                      <li className="flex items-center">
+                        <Building className="h-5 w-5 mr-3 text-primary" />
+                        <span>
+                          {sale.venueType === 'indoor' ? 'Indoor Venue' : 
+                           sale.venueType === 'outdoor' ? 'Outdoor Venue' : 
+                           'Indoor & Outdoor Venue'}
+                        </span>
+                      </li>
+                      {sale.hasCatering && (
+                        <li className="flex items-center">
+                          <Coffee className="h-5 w-5 mr-3 text-primary" />
+                          <span>Food and drinks available</span>
+                        </li>
+                      )}
+                      {sale.hasToilets && (
+                        <li className="flex items-center">
+                          <MapPin className="h-5 w-5 mr-3 text-primary" />
+                          <span>Toilet facilities on site</span>
+                        </li>
+                      )}
+                      {sale.petsAllowed && (
+                        <li className="flex items-center">
+                          <Dog className="h-5 w-5 mr-3 text-primary" />
+                          <span>Pets allowed</span>
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                  
+                  <div className="bg-blue-50 rounded-lg p-4">
+                    <div className="flex items-center mb-2">
+                      <Cloud className="h-5 w-5 mr-2 text-blue-600" />
+                      <h2 className="font-heading text-lg font-semibold text-blue-700">Weather Forecast</h2>
+                    </div>
+                    <p className="text-sm text-blue-700">Coming soon: Weather forecast for {sale.location} on {capitalizeFirstLetter(sale.dayOfWeek)}s</p>
+                  </div>
+                </div>
+                
+                {sale.otherInfo && (
+                  <div className="mb-8 bg-gray-50 p-4 rounded-lg">
+                    <div className="flex items-start mb-2">
+                      <Info className="h-5 w-5 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h3 className="font-heading text-lg font-semibold mb-1">Additional Information</h3>
+                        <p className="text-gray-700">{sale.otherInfo}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 
                 <Separator className="my-6" />
                 
