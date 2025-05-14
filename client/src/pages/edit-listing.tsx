@@ -1,13 +1,17 @@
-import { useState, useCallback } from "react";
-import { useLocation } from "wouter";
+import { useState, useCallback, useEffect } from "react";
+import { useRoute, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
+import { InsertCarBootSale, insertCarBootSaleSchema, CarBootSale } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
+
+// Define venue type to match the schema
+type VenueType = "indoor" | "outdoor" | "both";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
 import Layout from "@/components/layout";
 import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
 import { ImageUpload } from "@/components/image-upload";
@@ -32,13 +36,23 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 
-export default function ListingForm() {
+export default function EditListing() {
+  const [match, params] = useRoute('/edit-listing/:id');
+  const id = params?.id;
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, isAuthenticated } = useAuth();
   const [freeParking, setFreeParking] = useState(true);
   const [isPremium, setIsPremium] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // Fetch the listing data
+  const { data: listing } = useQuery<CarBootSale>({
+    queryKey: [`/api/car-boot-sales/${id}`],
+    enabled: !!id
+  });
   
   // Define form with zod validation
   const form = useForm<InsertCarBootSale>({
@@ -60,7 +74,6 @@ export default function ListingForm() {
       vanPrice: 15,
       freeParking: true,
       parkingFee: null,
-      // New fields
       hasCatering: false,
       petsAllowed: false,
       venueType: "outdoor",
@@ -76,38 +89,95 @@ export default function ListingForm() {
     }
   });
   
-  // Create mutation for submitting the form
+  // Update form values when listing data is loaded
+  useEffect(() => {
+    if (listing) {
+      setIsLoading(false);
+      setFreeParking(listing.freeParking || false);
+      setIsPremium(listing.isPremium || false);
+      setUploadedImages(listing.images || []);
+      
+      if (listing.latitude && listing.longitude) {
+        setCoordinates({
+          lat: listing.latitude,
+          lng: listing.longitude
+        });
+      }
+      
+      // Reset the form with the listing data
+      form.reset({
+        name: listing.name,
+        location: listing.location,
+        address: listing.address || "",
+        dayOfWeek: listing.dayOfWeek,
+        startTime: listing.startTime,
+        endTime: listing.endTime,
+        carPrice: listing.carPrice,
+        vanPrice: listing.vanPrice,
+        freeParking: listing.freeParking,
+        parkingFee: listing.parkingFee,
+        hasCatering: listing.hasCatering || false,
+        petsAllowed: listing.petsAllowed || false,
+        venueType: (listing.venueType as "outdoor" | "indoor" | "both") || "outdoor",
+        hasToilets: listing.hasToilets || false,
+        otherInfo: listing.otherInfo || "",
+        socialLink: listing.socialLink || "",
+        images: listing.images || [],
+        isPremium: listing.isPremium || false,
+        organiserEmail: listing.organiserEmail || "",
+        organiserPhone: listing.organiserPhone || "",
+        showEmail: listing.showEmail !== false,
+        showPhone: listing.showPhone !== false
+      });
+    }
+  }, [listing, form]);
+  
+  // Create mutation for updating the form
   const mutation = useMutation({
     mutationFn: async (data: InsertCarBootSale) => {
-      return apiRequest('/api/car-boot-sales', {
-        method: 'POST',
+      return apiRequest(`/api/car-boot-sales/${id}`, {
+        method: 'PATCH',
         body: JSON.stringify(data)
       });
     },
     onSuccess: () => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['/api/car-boot-sales'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/car-boot-sales/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/car-boot-sales/user'] });
       queryClient.invalidateQueries({ queryKey: ['/api/search'] });
       
       // Show success toast
       toast({
-        title: "Listing Created",
-        description: "Your car boot sale has been successfully listed!",
+        title: "Listing Updated",
+        description: "Your car boot sale has been successfully updated!",
         variant: "default",
       });
       
-      // Redirect to home page
-      setLocation("/");
+      // Redirect to the listing page
+      setLocation(`/sale/${id}`);
     },
     onError: (error) => {
-      console.error("Failed to create listing:", error);
+      console.error("Failed to update listing:", error);
       toast({
         title: "Error",
-        description: "Failed to create your listing. Please try again.",
+        description: "Failed to update your listing. Please try again.",
         variant: "destructive",
       });
     }
   });
+  
+  // Redirect if not authenticated or not the owner
+  useEffect(() => {
+    if (!isLoading && (!isAuthenticated || (listing && user && listing.userId !== user.id))) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to edit this listing.",
+        variant: "destructive",
+      });
+      setLocation("/");
+    }
+  }, [isAuthenticated, listing, user, isLoading, setLocation, toast]);
   
   // Handle form submission
   const onSubmit = (data: InsertCarBootSale) => {
