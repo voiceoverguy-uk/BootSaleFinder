@@ -221,6 +221,28 @@ export default function ListingForm() {
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="what3words"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>What3Words Location (optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field} 
+                            placeholder="///apple.table.sofa"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          <a href="https://what3words.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            Find your three words at what3words.com
+                          </a>
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

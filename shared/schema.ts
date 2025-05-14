@@ -63,6 +63,8 @@ export const carBootSales = pgTable("car_boot_sales", {
   confirmationDue: timestamp("confirmation_due"),
   isFeatured: boolean("is_featured").default(false),
   viewCount: integer("view_count").default(0),
+  // What3Words location
+  what3words: text("what3words"),
   userId: integer("user_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -111,6 +113,9 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   isPremium: z.boolean().default(false).optional(),
   showEmail: z.boolean().default(true).optional(),
   showPhone: z.boolean().default(true).optional(),
+  what3words: z.string().regex(/^\/\/\/[a-zA-Z]+\.[a-zA-Z]+\.[a-zA-Z]+$/, {
+    message: "Must be a valid What3Words format (e.g. ///apple.table.sofa)"
+  }).optional(),
 });
 
 // Custom type for search parameters
