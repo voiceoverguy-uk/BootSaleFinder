@@ -9,6 +9,7 @@ import Home from "@/pages/home";
 import SearchResults from "@/pages/search";
 import ListingForm from "@/pages/listing-form";
 import ListingDetail from "@/pages/listing-detail";
+import EditListing from "@/pages/edit-listing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/search" component={SearchResults} />
       <Route path="/list-sale" component={ListingForm} />
       <Route path="/sale/:id" component={ListingDetail} />
+      <Route path="/edit-listing/:id" component={EditListing} />
       
       {/* Auth pages */}
       <Route path="/login" component={Login} />

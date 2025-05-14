@@ -118,7 +118,7 @@ export default function EditListing() {
         parkingFee: listing.parkingFee,
         hasCatering: listing.hasCatering || false,
         petsAllowed: listing.petsAllowed || false,
-        venueType: (listing.venueType as "outdoor" | "indoor" | "both") || "outdoor",
+        venueType: (listing.venueType as VenueType) || "outdoor",
         hasToilets: listing.hasToilets || false,
         otherInfo: listing.otherInfo || "",
         socialLink: listing.socialLink || "",
