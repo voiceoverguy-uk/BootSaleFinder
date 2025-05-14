@@ -3,14 +3,19 @@ import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Car, Truck, ParkingMeter, Clock } from "lucide-react";
+import { MapPin, Car, Truck, ParkingMeter, Clock, Edit } from "lucide-react";
 import { capitalizeFirstLetter } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
 
 interface ListingCardProps {
   sale: CarBootSale & { distance?: number };
 }
 
 export default function ListingCard({ sale }: ListingCardProps) {
+  // Get the current user to check if they own this listing
+  const { user } = useAuth();
+  const isOwner = user && user.id === sale.userId;
+  
   // Convert day name to proper case
   const dayName = capitalizeFirstLetter(sale.dayOfWeek);
   
@@ -35,18 +40,26 @@ export default function ListingCard({ sale }: ListingCardProps) {
 
   return (
     <Card className="h-full overflow-hidden border-0 hover:shadow-lg transition-all group rounded-xl">
-      <div className="h-52 bg-gray-200 relative">
+      <Link href={`/sale/${sale.id}`} className="block h-52 bg-gray-200 relative cursor-pointer">
         <img 
           src={getListingImage()}
           alt={sale.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-in-out"
         />
-        <div className="absolute top-3 right-3">
+        <div className="absolute top-3 right-3 flex space-x-2">
           <Badge className="bg-white text-primary px-3 py-1 font-medium shadow-sm">
             {dayName}
           </Badge>
+          {isOwner && (
+            <Link href={`/edit-listing/${sale.id}`}>
+              <Badge className="bg-green-600 text-white px-3 py-1 font-medium shadow-sm cursor-pointer hover:bg-green-700 flex items-center">
+                <Edit className="w-3 h-3 mr-1" />
+                Edit
+              </Badge>
+            </Link>
+          )}
         </div>
-      </div>
+      </Link>
       
       <CardContent className="p-5">
         <div className="flex justify-between items-start mb-2">
@@ -55,7 +68,7 @@ export default function ListingCard({ sale }: ListingCardProps) {
         
         <div className="flex items-center text-gray-500 mb-4">
           <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
-          <span className="text-sm truncate">{sale.address}</span>
+          <span className="text-sm truncate">{sale.address || sale.location}</span>
         </div>
         
         <div className="grid grid-cols-2 gap-3 mb-5">

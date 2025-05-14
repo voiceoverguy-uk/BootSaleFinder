@@ -1,0 +1,768 @@
+import { useState, useCallback } from "react";
+import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import Layout from "@/components/layout";
+import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
+import { ImageUpload } from "@/components/image-upload";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+
+export default function ListingForm() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [freeParking, setFreeParking] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  
+  // Define form with zod validation
+  const form = useForm<InsertCarBootSale>({
+    resolver: zodResolver(insertCarBootSaleSchema.extend({
+      // Additional client-side validation
+      organiserEmail: insertCarBootSaleSchema.shape.organiserEmail
+        .email("Please enter a valid email address"),
+      organiserPhone: insertCarBootSaleSchema.shape.organiserPhone
+        .regex(/^(\+44|0)7\d{9}$/, "Please enter a valid UK mobile number")
+    })),
+    defaultValues: {
+      name: "",
+      location: "",
+      address: "",
+      dayOfWeek: "sunday",
+      startTime: "06:00",
+      endTime: "14:00",
+      carPrice: 10,
+      vanPrice: 15,
+      freeParking: true,
+      parkingFee: null,
+      // New fields
+      hasCatering: false,
+      petsAllowed: false,
+      venueType: "outdoor",
+      hasToilets: false,
+      otherInfo: "",
+      socialLink: "",
+      images: [],
+      isPremium: false,
+      organiserEmail: "",
+      organiserPhone: "",
+      showEmail: true,
+      showPhone: true
+    }
+  });
+  
+  // Create mutation for submitting the form
+  const mutation = useMutation({
+    mutationFn: async (data: InsertCarBootSale) => {
+      return apiRequest('/api/car-boot-sales', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/car-boot-sales'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/search'] });
+      
+      // Show success toast
+      toast({
+        title: "Listing Created",
+        description: "Your car boot sale has been successfully listed!",
+        variant: "default",
+      });
+      
+      // Redirect to home page
+      setLocation("/");
+    },
+    onError: (error) => {
+      console.error("Failed to create listing:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create your listing. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Handle form submission
+  const onSubmit = (data: InsertCarBootSale) => {
+    // Include the coordinates if available
+    const formData = {
+      ...data,
+      // Add these as custom properties that will be stored in the JSON
+      ...(coordinates && { 
+        latitude: coordinates.lat,
+        longitude: coordinates.lng
+      })
+    };
+    mutation.mutate(formData);
+  };
+  
+  // Update freeParking state for UI control
+  const handleFreeParkingChange = (checked: boolean) => {
+    setFreeParking(checked);
+    form.setValue("freeParking", checked);
+    if (checked) {
+      form.setValue("parkingFee", null);
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+          <div className="p-6 md:p-8">
+            <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-4">
+              List Your Car Boot Sale
+            </h1>
+            <p className="text-gray-600 mb-6">
+              Create a free listing for your car boot sale in just a few minutes. 
+              Help buyers find you and increase your footfall!
+            </p>
+            
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <h2 className="font-heading text-xl font-semibold text-gray-900">
+                  Event Details
+                </h2>
+                
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Event Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="e.g. Leeds Central Car Boot Sale" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Town/City</FormLabel>
+                        <FormControl>
+                          <GooglePlacesAutocomplete
+                            value={field.value}
+                            onChange={(value: string, placeId?: string, location?: { lat: number; lng: number }) => {
+                              field.onChange(value);
+                              // Store coordinates in state to use when submitting
+                              if (location) {
+                                console.log("Location coordinates:", location);
+                                setCoordinates(location);
+                              }
+                            }}
+                            placeholder="Enter town or city name..."
+                            required={true}
+                            searchMode="locality"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          The main town or city where your car boot sale is located
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Full Address</FormLabel>
+                        <FormControl>
+                          <GooglePlacesAutocomplete
+                            value={field.value}
+                            onChange={(value: string) => field.onChange(value)}
+                            placeholder="Enter specific address or postcode..."
+                            required={true}
+                            searchMode="address"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Specific location including street name, venue, or postcode
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="dayOfWeek"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Day of Week</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a day" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="monday">Monday</SelectItem>
+                            <SelectItem value="tuesday">Tuesday</SelectItem>
+                            <SelectItem value="wednesday">Wednesday</SelectItem>
+                            <SelectItem value="thursday">Thursday</SelectItem>
+                            <SelectItem value="friday">Friday</SelectItem>
+                            <SelectItem value="saturday">Saturday</SelectItem>
+                            <SelectItem value="sunday">Sunday</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="time" 
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="time" 
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <Separator />
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900">
+                  Pricing Information
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="carPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Price per Car</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                              £
+                            </span>
+                            <Input 
+                              type="number" 
+                              min={0}
+                              step={0.5}
+                              className="pl-8" 
+                              {...field}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value))} 
+                            />
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          How much sellers pay for a car pitch
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="vanPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Price per Van</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                              £
+                            </span>
+                            <Input 
+                              type="number" 
+                              min={0}
+                              step={0.5}
+                              className="pl-8" 
+                              {...field}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value))} 
+                            />
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          How much sellers pay for a van pitch
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="freeParking"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox 
+                          checked={field.value}
+                          onCheckedChange={(checked) => {
+                            handleFreeParkingChange(checked as boolean);
+                          }}
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>Free parking available for visitors</FormLabel>
+                        <FormDescription>
+                          Check this if visitors can park for free
+                        </FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+                
+                {!freeParking && (
+                  <FormField
+                    control={form.control}
+                    name="parkingFee"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Parking Fee (for visitors)</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                              £
+                            </span>
+                            <Input 
+                              type="number" 
+                              min={0}
+                              step={0.5}
+                              className="pl-8" 
+                              value={field.value ?? undefined}
+                              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} 
+                            />
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          How much visitors pay to park
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                
+                <Separator />
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900">
+                  Venue Details & Amenities
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="venueType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Venue Type</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select venue type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="outdoor">Outdoor</SelectItem>
+                            <SelectItem value="indoor">Indoor</SelectItem>
+                            <SelectItem value="both">Both Indoor & Outdoor</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          What type of venue is your car boot sale?
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="hasCatering"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 pt-2">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Catering Available
+                            </FormLabel>
+                            <FormDescription>
+                              Food and drink available on site
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="hasToilets"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Toilets Available
+                            </FormLabel>
+                            <FormDescription>
+                              Toilet facilities on site
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="petsAllowed"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>
+                              Pets Allowed
+                            </FormLabel>
+                            <FormDescription>
+                              Dogs and other pets welcome
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+                
+                <div className="mt-6">
+                  <FormField
+                    control={form.control}
+                    name="otherInfo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Other Information</FormLabel>
+                        <FormControl>
+                          <textarea
+                            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            placeholder="Any other details visitors should know (payment methods, restrictions, etc.)"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Additional information about your event 
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900 mt-8">
+                  Premium Features
+                </h2>
+                <div className="p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-lg border border-amber-100 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="isPremium"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              setIsPremium(!!checked);
+                            }}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="font-medium">
+                            Premium Listing <span className="text-amber-600 ml-1">£4.99</span>
+                          </FormLabel>
+                          <FormDescription>
+                            Get featured placement, upload up to 10 photos, and more visibility
+                          </FormDescription>
+                          <div className="mt-2 text-xs text-gray-500 grid grid-cols-2 gap-2">
+                            <div>
+                              <p className="font-semibold">Free listing includes:</p>
+                              <ul className="mt-1 space-y-1">
+                                <li>• Up to 2 images only</li>
+                                <li>• Limited to one listing per week</li>
+                                <li>• Standard placement in search</li>
+                              </ul>
+                            </div>
+                            <div>
+                              <p className="font-semibold">Premium listing includes:</p>
+                              <ul className="mt-1 space-y-1">
+                                <li>• Up to 10 images</li>
+                                <li>• Featured placement in search</li>
+                                <li>• Unlimited listings</li>
+                                <li>• Priority support</li>
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="mt-4 pl-7">
+                    <FormField
+                      control={form.control}
+                      name="images"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Photos {isPremium ? '(up to 10)' : '(up to 2)'}</FormLabel>
+                          <FormControl>
+                            <ImageUpload
+                              maxImages={10}
+                              freeImages={2}
+                              isPremium={isPremium}
+                              initialImages={field.value}
+                              onImagesChange={(images) => {
+                                field.onChange(images);
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Photos help attract more buyers to your sale.
+                            {!isPremium && (
+                              <span className="block mt-1 text-amber-600 font-medium">
+                                Free accounts are limited to 2 photos only.
+                              </span>
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+                
+                <div className="mt-6">
+                  <FormField
+                    control={form.control}
+                    name="socialLink"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Social Media Link</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="https://facebook.com/yourevent" 
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Link to your Facebook event or page
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <Separator className="mt-8" />
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900">
+                  Contact Information
+                </h2>
+                
+                <FormField
+                  control={form.control}
+                  name="organiserEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="email"
+                          placeholder="your@email.com" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        We'll send you event reminders to this email
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="organiserPhone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone Number</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="tel"
+                          placeholder="e.g. 07123456789" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Optional SMS notifications about your event
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="showEmail"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox 
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Display email on listing
+                          </FormLabel>
+                          <FormDescription>
+                            Make email visible to potential buyers
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="showPhone"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox 
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Display phone on listing
+                          </FormLabel>
+                          <FormDescription>
+                            Make phone number visible to potential buyers
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="text-sm text-gray-500 mt-4">
+                  <p>By listing with us, you agree to our Terms of Service and Privacy Policy.</p>
+                  <p className="mt-1">Free accounts are limited to one listing per week. We'll send you a reminder 2 days before your event.</p>
+                </div>
+                
+                <Button 
+                  type="submit" 
+                  className="w-full bg-primary hover:bg-primary/90"
+                  disabled={mutation.isPending}
+                >
+                  {mutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating Listing...
+                    </>
+                  ) : (
+                    "Create Listing"
+                  )}
+                </Button>
+              </form>
+            </Form>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
