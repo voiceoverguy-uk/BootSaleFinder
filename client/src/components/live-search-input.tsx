@@ -272,8 +272,8 @@ export function LiveSearchInput({
           {/* Car Boot Sale Listings */}
           {suggestions.listings.length > 0 && (
             <div>
-              <div className="px-3 py-2 font-bold text-gray-800 border-b border-gray-200 bg-gray-50 uppercase tracking-wide">
-                Listings
+              <div className="px-3 py-2 font-bold text-gray-900 border-b border-gray-200 bg-gray-50">
+                LISTINGS
               </div>
               {suggestions.listings.map((listing) => (
                 <div 
@@ -281,11 +281,19 @@ export function LiveSearchInput({
                   className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-start"
                   onClick={() => navigateToListing(listing.id)}
                 >
-                  {/* Calendar Icon (always show calendar instead of image) */}
+                  {/* Thumbnail - show image when available, calendar icon as fallback */}
                   <div className="flex-shrink-0 mr-3">
-                    <div className="w-10 h-10 bg-gray-100 rounded-md flex items-center justify-center">
-                      <Calendar className="h-5 w-5 text-gray-500" />
-                    </div>
+                    {listing.images && listing.images.length > 0 ? (
+                      <img 
+                        src={listing.images[0]} 
+                        alt={listing.name}
+                        className="w-12 h-12 object-cover rounded-md"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 bg-gray-100 rounded-md flex items-center justify-center">
+                        <Calendar className="h-5 w-5 text-gray-500" />
+                      </div>
+                    )}
                   </div>
                   
                   {/* Content */}
@@ -312,8 +320,8 @@ export function LiveSearchInput({
           {/* Locations */}
           {suggestions.locations.length > 0 && (
             <div>
-              <div className="px-3 py-2 font-bold text-gray-800 border-b border-gray-200 bg-gray-50 uppercase tracking-wide">
-                Locations
+              <div className="px-3 py-2 font-bold text-gray-900 border-b border-gray-200 bg-gray-50">
+                LOCATIONS
               </div>
               {suggestions.locations.map((location, index) => (
                 <div
