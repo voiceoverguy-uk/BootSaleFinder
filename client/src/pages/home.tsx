@@ -19,12 +19,13 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative text-white">
         <div 
-          className="relative text-white h-[650px] flex items-center justify-center bg-slate-900" 
+          className="relative text-white h-[650px] flex items-center justify-center" 
           style={{ 
-            backgroundImage: "linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://cdn.pixabay.com/photo/2019/06/16/09/08/united-kingdom-4277168_1280.png')",
+            backgroundImage: "linear-gradient(rgba(15,23,42,0.6), rgba(15,23,42,0.6)), url('https://upload.wikimedia.org/wikipedia/commons/a/a5/Map_of_UK_and_Ireland.svg')",
             backgroundPosition: "center center",
-            backgroundSize: "contain",
-            backgroundRepeat: "no-repeat"
+            backgroundSize: "60%",
+            backgroundRepeat: "no-repeat",
+            backgroundColor: "#0f172a"
           }}
         >
           <div className="container mx-auto px-4 pt-0 pb-48 relative z-1 mt-[-100px]">
