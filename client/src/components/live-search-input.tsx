@@ -130,9 +130,56 @@ export function LiveSearchInput({
       {/* Suggestions Dropdown */}
       {shouldShowSuggestions && (
         <div className="absolute z-50 w-full bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden">
-          {/* Locations */}
+          {/* Section Header: Listings */}
+          {suggestions.listings.length > 0 && (
+            <div>
+              <div className="px-3 py-2 font-semibold text-sm">Listings</div>
+              {suggestions.listings.map((listing) => (
+                <div 
+                  key={listing.id}
+                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-start"
+                  onClick={() => navigateToListing(listing.id)}
+                >
+                  {/* Thumbnail */}
+                  <div className="flex-shrink-0 mr-2">
+                    {listing.images && listing.images.length > 0 ? (
+                      <img 
+                        src={listing.images[0]} 
+                        alt={listing.name}
+                        className="w-12 h-12 object-cover rounded"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
+                        <Calendar className="h-6 w-6 text-gray-400" />
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Content */}
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-gray-900">{listing.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {listing.dayOfWeek}s in {listing.location}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {/* Search all button - after listings, before locations */}
+          <div 
+            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
+            onClick={() => handleSearch()}
+          >
+            <Search className="h-4 w-4 mr-2 text-primary" />
+            <span className="text-sm text-primary">Search "{value}" in all car boot sales</span>
+          </div>
+          
+          {/* Section Header: Locations */}
           {suggestions.locations.length > 0 && (
             <div>
+              <div className="px-3 py-2 font-semibold text-sm">Locations</div>
               {suggestions.locations.map((location, index) => (
                 <div 
                   key={`location-${index}`}
@@ -147,36 +194,6 @@ export function LiveSearchInput({
               ))}
             </div>
           )}
-          
-          {/* Listings */}
-          {suggestions.listings.length > 0 && (
-            <div>
-              {suggestions.listings.map((listing) => (
-                <div 
-                  key={listing.id}
-                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
-                  onClick={() => navigateToListing(listing.id)}
-                >
-                  <div className="flex items-center text-gray-900">
-                    <Calendar className="h-4 w-4 mr-2 text-gray-400" />
-                    <span className="text-sm">{listing.name}</span>
-                  </div>
-                  <div className="pl-6 text-xs text-gray-500">
-                    {listing.dayOfWeek}s in {listing.location}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          
-          {/* Search all */}
-          <div 
-            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
-            onClick={() => handleSearch()}
-          >
-            <Search className="h-4 w-4 mr-2 text-primary" />
-            <span className="text-sm text-primary">Search "{value}" in all car boot sales</span>
-          </div>
         </div>
       )}
     </div>
