@@ -17,6 +17,10 @@ export default function ListingDetail() {
   const [match, params] = useRoute('/sale/:id');
   const id = params?.id;
   
+  console.log('ListingDetail component - Route match:', match);
+  console.log('ListingDetail component - Route params:', params);
+  console.log('ListingDetail component - Current location:', window.location.pathname);
+  
   // Fetch the car boot sale details
   const { data: sale, isLoading, error } = useQuery<CarBootSale>({
     queryKey: [`/api/car-boot-sales/${id}`],
@@ -24,7 +28,22 @@ export default function ListingDetail() {
   });
   
   if (!match) {
-    return <div>Listing not found</div>;
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-12">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-2xl mx-auto">
+            <AlertCircle className="h-8 w-8 text-red-500 mb-4" />
+            <h1 className="text-2xl font-bold text-red-800 mb-2">Listing Not Found</h1>
+            <p className="text-red-700 mb-4">
+              The URL doesn't match any listing. Current URL: {window.location.pathname}
+            </p>
+            <Link href="/">
+              <Button className="mt-2">Return to Home</Button>
+            </Link>
+          </div>
+        </div>
+      </Layout>
+    );
   }
   
   return (
