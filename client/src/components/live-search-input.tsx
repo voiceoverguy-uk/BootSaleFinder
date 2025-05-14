@@ -129,60 +129,53 @@ export function LiveSearchInput({
       
       {/* Suggestions Dropdown */}
       {shouldShowSuggestions && (
-        <div className="absolute z-50 w-full mt-1 bg-white rounded-md shadow-lg border border-gray-200 overflow-hidden">
-          {suggestions.listings.length > 0 && (
-            <div className="p-2">
-              <h3 className="text-sm font-semibold text-gray-600 mb-2 px-2">Listings</h3>
-              <ul>
-                {suggestions.listings.map((listing) => (
-                  <li 
-                    key={listing.id}
-                    className="px-2 py-2 hover:bg-gray-100 rounded cursor-pointer flex items-start"
-                    onClick={() => navigateToListing(listing.id)}
-                  >
-                    <div className="flex-shrink-0 text-gray-400 mr-2 mt-0.5">
-                      <Calendar className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{listing.name}</p>
-                      <p className="text-xs text-gray-500">
-                        {listing.dayOfWeek}s in {listing.location}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          
+        <div className="absolute z-50 w-full bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden">
+          {/* Locations */}
           {suggestions.locations.length > 0 && (
-            <div className={`p-2 ${suggestions.listings.length > 0 ? 'border-t border-gray-200' : ''}`}>
-              <h3 className="text-sm font-semibold text-gray-600 mb-2 px-2">Locations</h3>
-              <ul>
-                {suggestions.locations.map((location, index) => (
-                  <li 
-                    key={`location-${index}`}
-                    className="px-2 py-2 hover:bg-gray-100 rounded cursor-pointer flex items-center"
-                    onClick={() => handleLocationSelected(location)}
-                  >
+            <div>
+              {suggestions.locations.map((location, index) => (
+                <div 
+                  key={`location-${index}`}
+                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center border-b border-gray-100"
+                  onClick={() => handleLocationSelected(location)}
+                >
+                  <div className="flex items-center">
                     <MapPin className="h-4 w-4 mr-2 text-gray-400" />
                     <span className="text-sm text-gray-900">{location}</span>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
           
-          <div className="p-2 border-t border-gray-200">
-            <Button 
-              type="button" 
-              variant="ghost" 
-              className="w-full text-primary justify-start px-2 py-2 h-auto text-sm font-medium"
-              onClick={() => handleSearch()}
-            >
-              <Search className="h-4 w-4 mr-2" />
-              Search "{value}" in all car boot sales
-            </Button>
+          {/* Listings */}
+          {suggestions.listings.length > 0 && (
+            <div>
+              {suggestions.listings.map((listing) => (
+                <div 
+                  key={listing.id}
+                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
+                  onClick={() => navigateToListing(listing.id)}
+                >
+                  <div className="flex items-center text-gray-900">
+                    <Calendar className="h-4 w-4 mr-2 text-gray-400" />
+                    <span className="text-sm">{listing.name}</span>
+                  </div>
+                  <div className="pl-6 text-xs text-gray-500">
+                    {listing.dayOfWeek}s in {listing.location}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {/* Search all */}
+          <div 
+            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
+            onClick={() => handleSearch()}
+          >
+            <Search className="h-4 w-4 mr-2 text-primary" />
+            <span className="text-sm text-primary">Search "{value}" in all car boot sales</span>
           </div>
         </div>
       )}

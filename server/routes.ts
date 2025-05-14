@@ -458,7 +458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           sale.name.toLowerCase().includes(lowercaseQuery) || 
           sale.location.toLowerCase().includes(lowercaseQuery)
         )
-        .slice(0, 5); // Limit to 5 matches
+        .slice(0, 3); // Limit to 3 matches for cleaner UI
       
       // Extract unique locations from all sales
       const allLocations = Array.from(new Set(
@@ -466,13 +466,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ));
       
       // Filter locations that match the query
-      const matchingLocations = allLocations
+      let matchingLocations = allLocations
         .filter(location => location.toLowerCase().includes(lowercaseQuery))
-        .slice(0, 5); // Limit to 5 matches
+        .slice(0, 4); // Limit to 4 locations
+      
+      // Add common UK city names that match the query but aren't in our data
+      const commonUKCities = [
+        "London", "Manchester", "Birmingham", "Leeds", "Glasgow", "Liverpool",
+        "Edinburgh", "Bristol", "Newcastle", "Sheffield", "Cardiff", "Belfast",
+        "Nottingham", "York", "Brighton", "Oxford", "Cambridge", "Southampton"
+      ];
+      
+      // Only add common cities if we have fewer than 4 matches already
+      if (matchingLocations.length < 4) {
+        const additionalLocations = commonUKCities
+          .filter(city => 
+            city.toLowerCase().includes(lowercaseQuery) && 
+            !matchingLocations.some(loc => loc.toLowerCase() === city.toLowerCase())
+          )
+          .slice(0, 4 - matchingLocations.length);
+          
+        matchingLocations = [...matchingLocations, ...additionalLocations];
+      }
+      
+      // Format locations to include "UK" suffix as shown in the screenshot
+      const formattedLocations = matchingLocations.map(location => {
+        // Add UK suffix if it doesn't already have it
+        if (!location.includes("UK") && !location.includes("U.K.")) {
+          return `${location}, UK`;
+        }
+        return location;
+      });
       
       res.json({
         listings: matchingListings,
-        locations: matchingLocations
+        locations: formattedLocations
       });
     } catch (error) {
       console.error("Search suggestions error:", error);
