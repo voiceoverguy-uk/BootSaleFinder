@@ -26,15 +26,10 @@ export default function ListingCard({ sale }: ListingCardProps) {
       return sale.images[0];
     }
     
-    // Otherwise, use a default/fallback image based on venue type
-    const defaultImageUrl = "https://images.unsplash.com/photo-1490818387583-1baba5e638af?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80";
+    // Otherwise, use a default/fallback image of a car boot sale
+    const defaultImageUrl = "/car-boot-sale.jpg";
     
-    if (sale.venueType === 'indoor') {
-      return "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=500&q=80";
-    } else if (sale.venueType === 'outdoor') {
-      return "https://pixabay.com/get/g99914916887558bab682f911cccf8c3ac17ff3b50ff1b93e7f70ed3f287982cbd0175cf190833734f5d8611489b6555f7be06b055ae2ee281fbd039878e1ac34_1280.jpg";
-    }
-    
+    // Return the same car boot sale image regardless of venue type for consistency
     return defaultImageUrl;
   };
 
