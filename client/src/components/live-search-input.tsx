@@ -192,7 +192,7 @@ export function LiveSearchInput({
   // Navigate to listing
   const navigateToListing = (listingId: number) => {
     setShowDropdown(false);
-    navigate(`/car-boot-sales/${listingId}`);
+    navigate(`/sale/${listingId}`);
   };
   
   // Handle custom location selection
