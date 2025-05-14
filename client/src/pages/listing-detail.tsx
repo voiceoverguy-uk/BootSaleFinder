@@ -258,7 +258,7 @@ export default function ListingDetail() {
                 <div className="mb-8">
                   <h2 className="font-heading text-lg font-semibold mb-3">Location</h2>
                   <GoogleMap 
-                    address={sale.address}
+                    address={`${sale.address}, ${sale.location}, UK`}
                     what3words={sale.what3words || undefined}
                     height="350px"
                     className="rounded-lg border border-gray-100 shadow-sm"

@@ -95,33 +95,78 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
 
     // If we have an address, geocode it
     if (address) {
-      const geocoder = new window.google.maps.Geocoder();
+      console.log('Attempting to geocode address:', address);
       
-      geocoder.geocode({ address }, (results: any, status: any) => {
-        if (status === 'OK' && results[0]) {
-          const location = results[0].geometry.location;
-          
-          map.setCenter(location);
-          
-          new window.google.maps.Marker({
-            map,
-            position: location,
-            animation: window.google.maps.Animation.DROP,
-          });
-        } else {
-          console.error('Geocoding failed:', status);
-          if (what3words) {
-            // We have a fallback to What3Words
-            setMapError('Could not find location on Google Maps. Try the What3Words link below.');
-          } else {
-            setMapError('Could not find this location on the map');
-          }
+      try {
+        const geocoder = new window.google.maps.Geocoder();
+        
+        // For UK addresses, append "UK" if it's not already included
+        let searchAddress = address;
+        if (!searchAddress.toLowerCase().includes('uk') && 
+            !searchAddress.toLowerCase().includes('united kingdom')) {
+          searchAddress = `${searchAddress}, UK`;
         }
+        
+        console.log('Using geocoder with address:', searchAddress);
+        
+        geocoder.geocode({ address: searchAddress }, (results: any, status: any) => {
+          console.log('Geocoder response:', status, results && results.length ? 'with results' : 'no results');
+          
+          if (status === 'OK' && results && results.length > 0) {
+            const location = results[0].geometry.location;
+            console.log('Found location:', location.lat(), location.lng());
+            
+            map.setCenter(location);
+            
+            new window.google.maps.Marker({
+              map,
+              position: location,
+              animation: window.google.maps.Animation.DROP,
+            });
+          } else {
+            console.error('Geocoding failed:', status);
+            
+            // Try a more generic geocoding with just the city/town name
+            const simplifiedAddress = address.split(',')[0];
+            console.log('Trying simplified address:', simplifiedAddress);
+            
+            geocoder.geocode({ address: `${simplifiedAddress}, UK` }, (simpleResults: any, simpleStatus: any) => {
+              if (simpleStatus === 'OK' && simpleResults && simpleResults.length > 0) {
+                const location = simpleResults[0].geometry.location;
+                console.log('Found location with simplified address:', location.lat(), location.lng());
+                
+                map.setCenter(location);
+                
+                new window.google.maps.Marker({
+                  map,
+                  position: location,
+                  animation: window.google.maps.Animation.DROP,
+                });
+              } else {
+                console.error('Simplified geocoding failed:', simpleStatus);
+                if (what3words && what3words.length > 0) {
+                  // We have a fallback to What3Words
+                  setMapError('Could not find exact location on Google Maps. Try the What3Words link below.');
+                } else {
+                  setMapError('Could not find this location on the map. Please check the address.');
+                }
+              }
+              setIsLoading(false);
+            });
+          }
+        });
+      } catch (error) {
+        console.error('Error during geocoding:', error);
+        setMapError('Error processing the map location');
         setIsLoading(false);
-      });
+      }
     } else {
       // If we only have What3Words
-      setMapError('Map view unavailable for What3Words location');
+      if (what3words && what3words.length > 0) {
+        setMapError('Map view unavailable for What3Words location. Use the button below to view on What3Words website.');
+      } else {
+        setMapError('No location information available to display on the map.');
+      }
       setIsLoading(false);
     }
   }, [mapLoaded, address, what3words, hasLocationData]);
@@ -136,10 +181,28 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
         <div className="text-center p-4">
           <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto mb-2" />
           <p className="text-gray-600">Loading map...</p>
+          <div className="mt-3 text-xs text-gray-500">
+            {address && <p>Address: {address}</p>}
+          </div>
         </div>
       </div>
     );
   }
+  
+  // Show a timeout message if loading takes too long
+  useEffect(() => {
+    if (isLoading && hasLocationData) {
+      const timeoutId = setTimeout(() => {
+        if (isLoading) {
+          console.log('Map loading timeout reached');
+          setMapError('Map is taking longer than expected to load. Please try refreshing the page.');
+          setIsLoading(false);
+        }
+      }, 10000); // 10 second timeout
+      
+      return () => clearTimeout(timeoutId);
+    }
+  }, [isLoading, hasLocationData]);
 
   // Show error state
   if (mapError) {
@@ -152,21 +215,45 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
           <AlertCircle className="h-8 w-8 text-amber-500 mx-auto mb-3" />
           <p className="text-gray-700 mb-3">{mapError}</p>
           
-          {what3words && what3words.length > 0 && (
-            <div className="mt-2">
-              <a 
-                href={`https://what3words.com/${what3words.replace(/^\/+/, '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block"
-              >
-                <Button className="bg-primary hover:bg-primary/90">
-                  <MapPin className="h-4 w-4 mr-2" />
-                  Open What3Words Location
-                </Button>
-              </a>
-            </div>
-          )}
+          <div className="mt-2 space-y-3">
+            {/* Show Get Directions with Google Maps anyway */}
+            {address && (
+              <div>
+                <a 
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block"
+                >
+                  <Button className="bg-blue-500 hover:bg-blue-600">
+                    <MapPin className="h-4 w-4 mr-2" />
+                    Get Directions in Google Maps
+                  </Button>
+                </a>
+              </div>
+            )}
+            
+            {/* What3Words link if available */}
+            {what3words && what3words.length > 0 && (
+              <div>
+                <a 
+                  href={`https://what3words.com/${what3words.replace(/^\/+/, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block"
+                >
+                  <Button className="bg-primary hover:bg-primary/90">
+                    <MapPin className="h-4 w-4 mr-2" />
+                    Open What3Words Location
+                  </Button>
+                </a>
+              </div>
+            )}
+          </div>
+          
+          <div className="mt-4 text-xs text-gray-500">
+            {address && <p>Address: {address}</p>}
+          </div>
         </div>
       </div>
     );
