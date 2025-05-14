@@ -68,7 +68,7 @@ export default function ListingDetail() {
         ) : sale ? (
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-              {/* Header with image and weather side by side */}
+              {/* Header with image and map side by side */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                 {/* Main image - preserve aspect ratio without cropping */}
                 <div className="md:col-span-3 bg-gray-100 relative flex items-center justify-center overflow-hidden">
@@ -91,12 +91,43 @@ export default function ListingDetail() {
                   </div>
                 </div>
                 
-                {/* Weather forecast */}
-                <div className="md:col-span-2">
-                  <WeatherForecast 
-                    location={sale.location}
-                    dayOfWeek={sale.dayOfWeek}
-                  />
+                {/* Map next to main image */}
+                <div className="md:col-span-2 flex flex-col">
+                  <h3 className="text-lg font-semibold px-4 pt-4 pb-2">Location</h3>
+                  <div className="flex-grow px-4 pb-4">
+                    <GoogleMap 
+                      address={`${sale.address || ""}, ${sale.location}, UK`}
+                      what3words={sale.what3words || undefined}
+                      height="240px"
+                      className="rounded-lg border border-gray-100 shadow-sm"
+                    />
+                    <div className="mt-2 text-sm">
+                      <div className="flex items-center text-gray-600">
+                        <MapPin className="h-4 w-4 mr-2 text-gray-400" />
+                        <a 
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address || sale.location)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-primary hover:underline cursor-pointer transition-colors"
+                        >
+                          {sale.address || sale.location}
+                        </a>
+                      </div>
+                      {sale.what3words && (
+                        <div className="flex items-center text-gray-600 mt-1">
+                          <span className="font-medium mr-1">What3Words:</span> 
+                          <a 
+                            href={`https://what3words.com/${sale.what3words.replace(/^\/+/, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            {sale.what3words}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
               
@@ -254,19 +285,14 @@ export default function ListingDetail() {
                   </div>
                 </div>
                 
-                {/* Location Map */}
-                <div className="mb-8">
-                  <h2 className="font-heading text-lg font-semibold mb-3">Location</h2>
-                  <GoogleMap 
-                    address={`${sale.address}, ${sale.location}, UK`}
-                    what3words={sale.what3words || undefined}
-                    height="350px"
-                    className="rounded-lg border border-gray-100 shadow-sm"
-                  />
-                  {sale.what3words && (
-                    <p className="text-sm text-gray-500 mt-2">
-                      <span className="font-medium">What3Words:</span> {sale.what3words}
-                    </p>
+                {/* Weather Forecast */}
+                <div className="mb-8 bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-lg">
+                  <h2 className="font-heading text-lg font-semibold mb-3">Weather Forecast</h2>
+                  {sale.location && sale.dayOfWeek && (
+                    <WeatherForecast
+                      location={sale.location}
+                      dayOfWeek={sale.dayOfWeek}
+                    />
                   )}
                 </div>
                 
