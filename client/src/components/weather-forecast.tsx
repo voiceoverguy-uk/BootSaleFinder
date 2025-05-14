@@ -147,48 +147,35 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
     : `Current Weather in ${weatherData.name}`;
     
   return (
-    <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
-      <div className="flex items-center mb-3">
-        <Cloud className="h-5 w-5 mr-2 text-blue-600" />
-        <h2 className="font-heading text-lg font-semibold text-blue-700">{weatherTitle}</h2>
+    <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+      <div className="flex justify-between items-start">
+        {/* Left side - weather icon and temperature */}
+        <div className="flex items-center">
+          {getWeatherIcon(weather.id)}
+          <div className="ml-2">
+            <p className="text-xl font-bold text-blue-800">{tempInCelsius}°C</p>
+            <p className="text-xs text-blue-700 capitalize">{weather.description}</p>
+          </div>
+        </div>
+        
+        {/* Right side - compact details */}
+        <div className="text-right text-xs text-blue-700">
+          <p><span className="font-medium">Feels:</span> {feelsLike}°C</p>
+          <p><span className="font-medium">Wind:</span> {Math.round(weatherData.wind.speed * 3.6)} km/h</p>
+          <p><span className="font-medium">Humidity:</span> {weatherData.main.humidity}%</p>
+        </div>
       </div>
       
+      {/* Date indicator - more compact */}
       {isForecast && formattedDate && (
-        <div className="mb-3 bg-blue-100 rounded-md p-2 text-blue-800 text-sm font-medium">
+        <div className="mt-2 text-xs font-medium text-blue-800">
           {formattedDate}
         </div>
       )}
       
-      <div className="flex items-center mb-3">
-        {getWeatherIcon(weather.id)}
-        <div className="ml-3">
-          <p className="text-xl font-bold text-blue-800">{tempInCelsius}°C</p>
-          <p className="text-sm text-blue-700 capitalize">{weather.description}</p>
-        </div>
-      </div>
-      
-      <div className="grid grid-cols-2 gap-2 text-xs text-blue-700">
-        <div>
-          <span className="font-medium">Feels like:</span> {feelsLike}°C
-        </div>
-        <div>
-          <span className="font-medium">Humidity:</span> {weatherData.main.humidity}%
-        </div>
-        <div>
-          <span className="font-medium">Wind:</span> {Math.round(weatherData.wind.speed * 3.6)} km/h
-        </div>
-        <div>
-          <span className="font-medium">Location:</span> {weatherData.name}
-        </div>
-      </div>
-      
-      <p className="mt-3 text-xs text-blue-600 border-t border-blue-100 pt-2">
-        {weatherData.forecast_meta?.message || `Weather conditions for ${location}.`}
-        {!isForecast && (
-          <span className="block mt-1">
-            Check forecast closer to the event date for more accurate predictions.
-          </span>
-        )}
+      {/* Forecast info - more compact */}
+      <p className="mt-1 text-xs text-blue-600">
+        {weatherData.forecast_meta?.message || `Weather for ${weatherData.name}`}
       </p>
     </div>
   );

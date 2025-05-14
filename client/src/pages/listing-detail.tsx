@@ -95,12 +95,31 @@ export default function ListingDetail() {
                 <div className="md:col-span-2 flex flex-col">
                   <h3 className="text-lg font-semibold px-4 pt-4 pb-2">Location</h3>
                   <div className="flex-grow px-4 pb-4">
-                    <GoogleMap 
-                      address={`${sale.address || ""}, ${sale.location}, UK`}
-                      what3words={sale.what3words || undefined}
-                      height="240px"
-                      className="rounded-lg border border-gray-100 shadow-sm"
-                    />
+                    {/* Direct Google Maps link with static image for more reliable display */}
+                    <div className="rounded-lg border border-gray-100 shadow-sm overflow-hidden h-[240px] relative">
+                      <a 
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full h-full"
+                      >
+                        {/* Static map background */}
+                        <div className="w-full h-full bg-blue-50 flex items-center justify-center">
+                          <div className="text-center">
+                            <MapPin className="h-8 w-8 mx-auto mb-2 text-primary" />
+                            <h4 className="font-medium text-gray-800">View on Google Maps</h4>
+                            <p className="text-sm text-gray-600 mt-1">{sale.address || sale.location}</p>
+                          </div>
+                        </div>
+                        
+                        {/* Overlay button */}
+                        <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+                          <div className="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium shadow-md">
+                            Get Directions
+                          </div>
+                        </div>
+                      </a>
+                    </div>
                     <div className="mt-2 text-sm">
                       <div className="flex items-center text-gray-600">
                         <MapPin className="h-4 w-4 mr-2 text-gray-400" />
@@ -285,9 +304,9 @@ export default function ListingDetail() {
                   </div>
                 </div>
                 
-                {/* Weather Forecast */}
-                <div className="mb-8 bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-lg">
-                  <h2 className="font-heading text-lg font-semibold mb-3">Weather Forecast</h2>
+                {/* Weather Forecast - more compact version */}
+                <div className="mb-6 bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg">
+                  <h2 className="font-heading text-md font-semibold mb-2">Event Day Weather</h2>
                   {sale.location && sale.dayOfWeek && (
                     <WeatherForecast
                       location={sale.location}
