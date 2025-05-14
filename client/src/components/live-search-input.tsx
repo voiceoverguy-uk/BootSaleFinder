@@ -272,7 +272,7 @@ export function LiveSearchInput({
           {/* Car Boot Sale Listings */}
           {suggestions.listings.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-sm font-semibold text-gray-600 border-b border-gray-100 bg-gray-50">
+              <div className="px-3 py-2 font-bold text-gray-800 border-b border-gray-200 bg-gray-50 uppercase tracking-wide">
                 Listings
               </div>
               {suggestions.listings.map((listing) => (
@@ -281,26 +281,18 @@ export function LiveSearchInput({
                   className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-start"
                   onClick={() => navigateToListing(listing.id)}
                 >
-                  {/* Thumbnail */}
-                  <div className="flex-shrink-0 mr-2">
-                    {listing.images && listing.images.length > 0 ? (
-                      <img 
-                        src={listing.images[0]} 
-                        alt={listing.name}
-                        className="w-10 h-10 object-cover rounded"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center">
-                        <Calendar className="h-5 w-5 text-gray-400" />
-                      </div>
-                    )}
+                  {/* Calendar Icon (always show calendar instead of image) */}
+                  <div className="flex-shrink-0 mr-3">
+                    <div className="w-10 h-10 bg-gray-100 rounded-md flex items-center justify-center">
+                      <Calendar className="h-5 w-5 text-gray-500" />
+                    </div>
                   </div>
                   
                   {/* Content */}
                   <div className="flex-1">
                     <div className="text-sm font-medium text-gray-900">{listing.name}</div>
                     <div className="text-xs text-gray-500">
-                      {listing.dayOfWeek}s in {listing.location}
+                      {listing.dayOfWeek?.toLowerCase()}s in {listing.location}
                     </div>
                   </div>
                 </div>
@@ -320,7 +312,7 @@ export function LiveSearchInput({
           {/* Locations */}
           {suggestions.locations.length > 0 && (
             <div>
-              <div className="px-3 py-1 text-sm font-semibold text-gray-600 border-b border-gray-100 bg-gray-50">
+              <div className="px-3 py-2 font-bold text-gray-800 border-b border-gray-200 bg-gray-50 uppercase tracking-wide">
                 Locations
               </div>
               {suggestions.locations.map((location, index) => (
