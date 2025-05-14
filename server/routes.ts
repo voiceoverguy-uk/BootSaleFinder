@@ -438,6 +438,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Get search suggestions (for autocomplete dropdown)
+  app.get("/api/search-suggestions", async (req: Request, res: Response) => {
+    try {
+      const query = req.query.q as string;
+      
+      if (!query || query.trim().length < 2) {
+        return res.json({ listings: [], locations: [] });
+      }
+      
+      const lowercaseQuery = query.toLowerCase();
+      
+      // Get all listings
+      const allSales = await storage.getAllCarBootSales();
+      
+      // Filter listings that match the query in name or location
+      const matchingListings = allSales
+        .filter(sale => 
+          sale.name.toLowerCase().includes(lowercaseQuery) || 
+          sale.location.toLowerCase().includes(lowercaseQuery)
+        )
+        .slice(0, 5); // Limit to 5 matches
+      
+      // Extract unique locations from all sales
+      const allLocations = Array.from(new Set(
+        allSales.map(sale => sale.location.split(',')[0].trim())
+      ));
+      
+      // Filter locations that match the query
+      const matchingLocations = allLocations
+        .filter(location => location.toLowerCase().includes(lowercaseQuery))
+        .slice(0, 5); // Limit to 5 matches
+      
+      res.json({
+        listings: matchingListings,
+        locations: matchingLocations
+      });
+    } catch (error) {
+      console.error("Search suggestions error:", error);
+      res.status(500).json({ message: "Failed to get search suggestions" });
+    }
+  });
+  
   // Endpoint to simulate sending a reminder (in a real app, this would be called by a scheduler)
   app.post("/api/reminders/send", async (req: Request, res: Response) => {
     try {

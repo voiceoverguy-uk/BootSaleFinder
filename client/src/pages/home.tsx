@@ -7,6 +7,7 @@ import SearchForm from "@/components/search-form";
 import ListingCard from "@/components/listing-card";
 import Layout from "@/components/layout";
 import { CarBootSale } from "@shared/schema";
+import { LiveSearch } from "@/components/live-search";
 
 export default function Home() {
   // Fetch featured car boot sales
@@ -32,7 +33,7 @@ export default function Home() {
               
               {/* Search Box */}
               <div className="bg-white rounded-xl shadow-xl p-6 text-left">
-                <SearchForm />
+                <LiveSearch />
               </div>
             </div>
           </div>
