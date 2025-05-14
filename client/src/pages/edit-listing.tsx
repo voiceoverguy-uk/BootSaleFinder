@@ -127,7 +127,8 @@ export default function EditListing() {
         organiserEmail: listing.organiserEmail || "",
         organiserPhone: listing.organiserPhone || "",
         showEmail: listing.showEmail !== false,
-        showPhone: listing.showPhone !== false
+        showPhone: listing.showPhone !== false,
+        what3words: listing.what3words || ""
       });
     }
   }, [listing, form]);
@@ -286,6 +287,28 @@ export default function EditListing() {
                         </FormControl>
                         <FormDescription>
                           Specific location including street name, venue, or postcode
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="what3words"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>What3Words Location (optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field} 
+                            placeholder="///apple.table.sofa"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          <a href="https://what3words.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            Find your three words at what3words.com
+                          </a>
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

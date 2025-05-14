@@ -5,6 +5,7 @@ import {
   Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle
 } from "lucide-react";
 import { WeatherForecast } from "@/components/weather-forecast";
+import { GoogleMap } from "@/components/google-map";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -251,6 +252,22 @@ export default function ListingDetail() {
                       </div>
                     )}
                   </div>
+                </div>
+                
+                {/* Location Map */}
+                <div className="mb-8">
+                  <h2 className="font-heading text-lg font-semibold mb-3">Location</h2>
+                  <GoogleMap 
+                    address={sale.address}
+                    what3words={sale.what3words}
+                    height="350px"
+                    className="rounded-lg border border-gray-100 shadow-sm"
+                  />
+                  {sale.what3words && (
+                    <p className="text-sm text-gray-500 mt-2">
+                      <span className="font-medium">What3Words:</span> {sale.what3words}
+                    </p>
+                  )}
                 </div>
                 
                 {/* Additional Info is now in the grid above */}
