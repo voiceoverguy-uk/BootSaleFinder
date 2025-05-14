@@ -26,6 +26,11 @@ declare global {
   }
 }
 
+interface PlaceSuggestion {
+  description: string;
+  place_id: string;
+}
+
 export function LiveSearchInput({
   value,
   onChange,
@@ -33,33 +38,96 @@ export function LiveSearchInput({
   onSearch,
   radius = 10
 }: LiveSearchInputProps) {
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
   const [suggestions, setSuggestions] = useState<SearchSuggestions>({ listings: [], locations: [] });
+  const [googlePlaces, setGooglePlaces] = useState<PlaceSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [, navigate] = useLocation();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [localInputValue, setLocalInputValue] = useState(value);
+  const [inputValue, setInputValue] = useState(value);
+  const placesServiceRef = useRef<any>(null);
   
-  // For Google Maps Places API integration
-  const [googleSuggestions, setGoogleSuggestions] = useState<string[]>([]);
-  const [autocompleteInstance, setAutocompleteInstance] = useState<any>(null);
-  const [autocompleteInitialized, setAutocompleteInitialized] = useState(false);
-  
-  // Update local state when prop changes
+  // Initialize Google Maps API
   useEffect(() => {
-    setLocalInputValue(value);
+    if (!window.google?.maps?.places) {
+      const loadGoogleMapsScript = async () => {
+        try {
+          const response = await fetch('/api/config');
+          const data = await response.json();
+          const apiKey = data.googleApiKey;
+          
+          window.initGoogleMapsCallback = () => {
+            // API loaded
+          };
+          
+          const script = document.createElement('script');
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initGoogleMapsCallback`;
+          script.async = true;
+          document.head.appendChild(script);
+        } catch (error) {
+          console.error('Error loading Google Maps:', error);
+        }
+      };
+      
+      loadGoogleMapsScript();
+    }
+    
+    return () => {
+      window.initGoogleMapsCallback = undefined as any;
+    };
+  }, []);
+  
+  // Update input value when props change
+  useEffect(() => {
+    setInputValue(value);
   }, [value]);
   
-  // Function to fetch our custom suggestions
-  const fetchSuggestions = async (query: string) => {
+  // Fetch Google Place predictions
+  const fetchGooglePlacePredictions = (input: string) => {
+    if (!window.google?.maps?.places || !input || input.length < 2) {
+      setGooglePlaces([]);
+      return;
+    }
+    
+    try {
+      const autocompleteService = new window.google.maps.places.AutocompleteService();
+      const request = {
+        input,
+        componentRestrictions: { country: 'uk' },
+        types: ['(cities)'],
+      };
+      
+      autocompleteService.getPlacePredictions(request, (
+        predictions: any[] | null,
+        status: any
+      ) => {
+        if (status !== window.google.maps.places.PlacesServiceStatus.OK || !predictions) {
+          setGooglePlaces([]);
+          return;
+        }
+        
+        const filteredPredictions = predictions.slice(0, 4).map(p => ({
+          description: p.description,
+          place_id: p.place_id
+        }));
+        
+        setGooglePlaces(filteredPredictions);
+      });
+    } catch (error) {
+      console.error('Error fetching Google Places predictions:', error);
+      setGooglePlaces([]);
+    }
+  };
+  
+  // Fetch custom suggestions
+  const fetchCustomSuggestions = async (query: string) => {
     if (!query || query.length < 2) {
       setSuggestions({ listings: [], locations: [] });
       return;
     }
     
     try {
-      setIsLoading(true);
       const response = await fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`);
       if (response.ok) {
         const data = await response.json();
@@ -70,100 +138,41 @@ export function LiveSearchInput({
     } catch (error) {
       console.error('Error fetching search suggestions:', error);
       setSuggestions({ listings: [], locations: [] });
-    } finally {
-      setIsLoading(false);
     }
   };
   
-  // Debounced fetch suggestions
+  // Fetch both types of suggestions simultaneously
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchSuggestions(localInputValue);
-    }, 300);
-    
-    return () => clearTimeout(timer);
-  }, [localInputValue]);
-  
-  // Load Google Maps script
-  useEffect(() => {
-    // Skip if already loaded
-    if (window.google?.maps?.places) {
-      initializeAutocomplete();
+    if (!inputValue || inputValue.length < 2) {
+      setGooglePlaces([]);
+      setSuggestions({ listings: [], locations: [] });
       return;
     }
     
-    async function loadGoogleMapsScript() {
-      try {
-        // Get API key from server
-        const response = await fetch('/api/config');
-        const data = await response.json();
-        const apiKey = data.googleApiKey;
-        
-        if (!apiKey) {
-          console.error('Google API key is missing');
-          return;
-        }
-        
-        // Define callback function
-        window.initGoogleMapsCallback = () => {
-          initializeAutocomplete();
-        };
-        
-        // Create script element
-        const script = document.createElement('script');
-        script.id = 'google-maps-script';
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initGoogleMapsCallback`;
-        script.async = true;
-        
-        // Add to document
-        document.head.appendChild(script);
-      } catch (error) {
-        console.error('Error loading Google Maps script:', error);
-      }
-    }
+    setIsLoading(true);
     
-    loadGoogleMapsScript();
+    const timer = setTimeout(() => {
+      fetchGooglePlacePredictions(inputValue);
+      fetchCustomSuggestions(inputValue);
+      setIsLoading(false);
+    }, 300);
     
-    return () => {
-      window.initGoogleMapsCallback = undefined as any;
-    };
-  }, []);
+    return () => clearTimeout(timer);
+  }, [inputValue]);
   
-  // Initialize autocomplete
-  function initializeAutocomplete() {
-    if (!inputRef.current || autocompleteInitialized) return;
-    
-    try {
-      const options = {
-        componentRestrictions: { country: 'uk' },
-        types: ['(cities)']
-      };
-      
-      setAutocompleteInitialized(true);
-      const autocomplete = new window.google.maps.places.Autocomplete(inputRef.current, options);
-      
-      // Add place_changed listener
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace();
-        if (place.formatted_address) {
-          setLocalInputValue(place.formatted_address);
-          onChange(place.formatted_address);
-          // Don't show our custom suggestions while Google's are showing
-          setShowSuggestions(false);
-        }
-      });
-      
-      setAutocompleteInstance(autocomplete);
-    } catch (error) {
-      console.error('Error initializing Google Places Autocomplete:', error);
-    }
-  }
+  // Handle input change
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setInputValue(newValue);
+    onChange(newValue);
+    setShowDropdown(true);
+  };
   
-  // Handle click outside to close suggestions
+  // Handle click outside to close dropdown
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
+        setShowDropdown(false);
       }
     }
     
@@ -173,74 +182,99 @@ export function LiveSearchInput({
     };
   }, [wrapperRef]);
   
-  // Handle input value change
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    setLocalInputValue(newValue);
-    onChange(newValue);
-    setShowSuggestions(true);
+  // Handle Google place selection
+  const handlePlaceSelection = (place: PlaceSuggestion) => {
+    setInputValue(place.description);
+    onChange(place.description);
+    setShowDropdown(false);
   };
   
-  // Handle search button click
-  const handleSearch = (searchLocation?: string) => {
-    const locationToSearch = searchLocation || localInputValue;
-    
-    if (!locationToSearch) return;
+  // Navigate to listing
+  const navigateToListing = (listingId: number) => {
+    setShowDropdown(false);
+    navigate(`/car-boot-sales/${listingId}`);
+  };
+  
+  // Handle custom location selection
+  const handleLocationSelected = (location: string) => {
+    setInputValue(location);
+    onChange(location);
+    setShowDropdown(false);
+  };
+  
+  // Handle search
+  const handleSearch = () => {
+    if (!inputValue) return;
     
     if (onSearch) {
-      onSearch(locationToSearch, radius);
+      onSearch(inputValue, radius);
     } else {
       const searchParams = new URLSearchParams();
-      searchParams.append("location", locationToSearch);
+      searchParams.append("location", inputValue);
       searchParams.append("radius", radius.toString());
       navigate(`/search?${searchParams.toString()}`);
     }
     
-    setShowSuggestions(false);
+    setShowDropdown(false);
   };
   
-  // Navigate to a specific listing
-  const navigateToListing = (listingId: number) => {
-    setShowSuggestions(false);
-    navigate(`/car-boot-sales/${listingId}`);
-  };
-  
-  // Handle location selection
-  const handleLocationSelected = (newLocation: string) => {
-    setLocalInputValue(newLocation);
-    onChange(newLocation);
-    setShowSuggestions(false);
-  };
-  
-  // Calculate if we should show suggestions
-  const hasSuggestions = suggestions.listings.length > 0 || suggestions.locations.length > 0;
-  const shouldShowSuggestions = showSuggestions && hasSuggestions;
+  // Check if we have any suggestions to show
+  const hasAnySuggestions = 
+    googlePlaces.length > 0 || 
+    suggestions.listings.length > 0 || 
+    suggestions.locations.length > 0;
   
   return (
     <div className="relative w-full" ref={wrapperRef}>
-      {/* Location Search Input */}
+      {/* Search Input */}
       <div className="relative">
         <Input
           ref={inputRef}
-          value={localInputValue}
+          value={inputValue}
           onChange={handleInputChange}
+          onFocus={() => setShowDropdown(true)}
           placeholder={placeholder}
           className="pl-9"
-          required={true}
           autoComplete="off"
         />
         <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
           <MapPin className="h-4 w-4" />
         </div>
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+        )}
       </div>
       
-      {/* Custom Search Suggestions Dropdown - SEPARATE from Google Places results */}
-      {shouldShowSuggestions && (
-        <div className="absolute z-50 w-full mt-1 bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden top-full">
-          {/* Car Boot Sale Listings Section */}
+      {/* Combined Dropdown with all search suggestions */}
+      {showDropdown && hasAnySuggestions && (
+        <div className="absolute z-50 w-full bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden top-full">
+          {/* Google Places */}
+          {googlePlaces.length > 0 && (
+            <div>
+              {googlePlaces.map((place, index) => (
+                <div
+                  key={`place-${index}`}
+                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
+                  onClick={() => handlePlaceSelection(place)}
+                >
+                  <MapPin className="h-4 w-4 mr-2 text-gray-400" />
+                  <span className="text-sm text-gray-900">{place.description}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {/* Car Boot Sale Listings */}
           {suggestions.listings.length > 0 && (
             <div>
-              <div className="px-3 py-2 font-semibold text-sm">Listings</div>
+              <div className="px-3 py-1 text-sm font-semibold text-gray-600 border-b border-gray-100 bg-gray-50">
+                Listings
+              </div>
               {suggestions.listings.map((listing) => (
                 <div 
                   key={listing.id}
@@ -253,11 +287,11 @@ export function LiveSearchInput({
                       <img 
                         src={listing.images[0]} 
                         alt={listing.name}
-                        className="w-12 h-12 object-cover rounded"
+                        className="w-10 h-10 object-cover rounded"
                       />
                     ) : (
-                      <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
-                        <Calendar className="h-6 w-6 text-gray-400" />
+                      <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center">
+                        <Calendar className="h-5 w-5 text-gray-400" />
                       </div>
                     )}
                   </div>
@@ -274,29 +308,29 @@ export function LiveSearchInput({
             </div>
           )}
           
-          {/* Search Button */}
+          {/* Search All Button */}
           <div 
-            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
-            onClick={() => handleSearch()}
+            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center text-primary"
+            onClick={handleSearch}
           >
-            <Search className="h-4 w-4 mr-2 text-primary" />
-            <span className="text-sm text-primary">Search "{localInputValue}" in all car boot sales</span>
+            <Search className="h-4 w-4 mr-2" />
+            <span className="text-sm">Search "{inputValue}" in all car boot sales</span>
           </div>
-          
-          {/* Locations Section */}
+
+          {/* Locations */}
           {suggestions.locations.length > 0 && (
             <div>
-              <div className="px-3 py-2 font-semibold text-sm">Locations</div>
+              <div className="px-3 py-1 text-sm font-semibold text-gray-600 border-b border-gray-100 bg-gray-50">
+                Locations
+              </div>
               {suggestions.locations.map((location, index) => (
-                <div 
-                  key={`location-${index}`}
-                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center border-b border-gray-100"
+                <div
+                  key={`custom-location-${index}`}
+                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
                   onClick={() => handleLocationSelected(location)}
                 >
-                  <div className="flex items-center">
-                    <MapPin className="h-4 w-4 mr-2 text-gray-400" />
-                    <span className="text-sm text-gray-900">{location}</span>
-                  </div>
+                  <MapPin className="h-4 w-4 mr-2 text-gray-400" />
+                  <span className="text-sm text-gray-900">{location}</span>
                 </div>
               ))}
             </div>
