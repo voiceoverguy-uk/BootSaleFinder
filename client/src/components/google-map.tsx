@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 
 interface GoogleMapProps {
   address?: string;
-  what3words?: string;
+  what3words?: string | null;
   className?: string;
   height?: string;
 }
@@ -24,7 +24,7 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
   const [isLoading, setIsLoading] = useState(true);
 
   // Helper to determine if we have location data
-  const hasLocationData = !!address || !!what3words;
+  const hasLocationData = !!address || !!(what3words && what3words.length > 0);
 
   // Load Google Maps API
   useEffect(() => {
@@ -152,7 +152,7 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
           <AlertCircle className="h-8 w-8 text-amber-500 mx-auto mb-3" />
           <p className="text-gray-700 mb-3">{mapError}</p>
           
-          {what3words && (
+          {what3words && what3words.length > 0 && (
             <div className="mt-2">
               <a 
                 href={`https://what3words.com/${what3words.replace(/^\/+/, '')}`}
@@ -181,7 +181,7 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
         style={{ height }}
       />
       
-      {what3words && (
+      {what3words && what3words.length > 0 && (
         <div className="absolute bottom-4 right-4">
           <a 
             href={`https://what3words.com/${what3words.replace(/^\/+/, '')}`}
