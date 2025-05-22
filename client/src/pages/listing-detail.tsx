@@ -182,6 +182,17 @@ export default function ListingDetail() {
                   </a>
                 </div>
                 
+                {/* Weather Forecast - more compact version */}
+                {sale.location && sale.dayOfWeek && (
+                  <div className="mb-6 bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg">
+                    <h2 className="font-heading text-md font-semibold mb-2">Event Day Weather</h2>
+                    <WeatherForecast
+                      location={sale.location}
+                      dayOfWeek={sale.dayOfWeek}
+                    />
+                  </div>
+                )}
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Event Details</h2>
@@ -302,17 +313,6 @@ export default function ListingDetail() {
                       </div>
                     )}
                   </div>
-                </div>
-                
-                {/* Weather Forecast - more compact version */}
-                <div className="mb-6 bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg">
-                  <h2 className="font-heading text-md font-semibold mb-2">Event Day Weather</h2>
-                  {sale.location && sale.dayOfWeek && (
-                    <WeatherForecast
-                      location={sale.location}
-                      dayOfWeek={sale.dayOfWeek}
-                    />
-                  )}
                 </div>
                 
                 {/* Additional Info is now in the grid above */}
