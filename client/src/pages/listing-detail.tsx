@@ -184,8 +184,8 @@ export default function ListingDetail() {
                 
                 {/* Weather Forecast - more compact version */}
                 {sale.location && sale.dayOfWeek && (
-                  <div className="mb-6 bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg">
-                    <h2 className="font-heading text-md font-semibold mb-2">Event Day Weather</h2>
+                  <div className="mb-4 bg-gradient-to-r from-blue-50 to-blue-100 p-3 rounded-lg">
+                    <h2 className="font-heading text-sm font-semibold mb-1">Event Day Weather</h2>
                     <WeatherForecast
                       location={sale.location}
                       dayOfWeek={sale.dayOfWeek}

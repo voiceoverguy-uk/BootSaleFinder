@@ -147,36 +147,36 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
     : `Current Weather in ${weatherData.name}`;
     
   return (
-    <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
-      <div className="flex justify-between items-start">
+    <div className="bg-blue-50 rounded-lg p-2 border border-blue-100">
+      <div className="flex justify-between items-center">
         {/* Left side - weather icon and temperature */}
         <div className="flex items-center">
-          {getWeatherIcon(weather.id)}
-          <div className="ml-2">
-            <p className="text-xl font-bold text-blue-800">{tempInCelsius}°C</p>
-            <p className="text-xs text-blue-700 capitalize">{weather.description}</p>
+          <div className="mr-1 text-blue-600" style={{ width: '24px', height: '24px' }}>
+            {getWeatherIcon(weather.id)}
+          </div>
+          <div>
+            <p className="text-base font-bold text-blue-800 leading-tight">{tempInCelsius}°C</p>
+            <p className="text-xs text-blue-700 capitalize leading-tight">{weather.description}</p>
           </div>
         </div>
         
         {/* Right side - compact details */}
-        <div className="text-right text-xs text-blue-700">
+        <div className="text-right text-xs text-blue-700 leading-tight space-y-0">
           <p><span className="font-medium">Feels:</span> {feelsLike}°C</p>
           <p><span className="font-medium">Wind:</span> {Math.round(weatherData.wind.speed * 3.6)} km/h</p>
           <p><span className="font-medium">Humidity:</span> {weatherData.main.humidity}%</p>
         </div>
       </div>
       
-      {/* Date indicator - more compact */}
-      {isForecast && formattedDate && (
-        <div className="mt-2 text-xs font-medium text-blue-800">
-          {formattedDate}
-        </div>
-      )}
-      
-      {/* Forecast info - more compact */}
-      <p className="mt-1 text-xs text-blue-600">
-        {weatherData.forecast_meta?.message || `Weather for ${weatherData.name}`}
-      </p>
+      {/* Date indicator and forecast info - single line if possible */}
+      <div className="flex justify-between items-center text-xs mt-1">
+        {isForecast && formattedDate && (
+          <span className="font-medium text-blue-800">{formattedDate}</span>
+        )}
+        <span className="text-blue-600 text-xs">
+          {weatherData.forecast_meta?.is_forecast ? 'Forecast' : 'Current weather'}
+        </span>
+      </div>
     </div>
   );
 }
