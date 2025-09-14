@@ -221,8 +221,7 @@ export function LiveSearchInput({
   // Check if we have any suggestions to show
   const hasAnySuggestions = 
     googlePlaces.length > 0 || 
-    suggestions.listings.length > 0 || 
-    suggestions.locations.length > 0;
+    suggestions.listings.length > 0;
   
   return (
     <div className="relative w-full" ref={wrapperRef}>
@@ -327,24 +326,6 @@ export function LiveSearchInput({
           
           {/* No longer need search in dropdown since we have inline button */}
 
-          {/* Locations */}
-          {suggestions.locations.length > 0 && (
-            <div>
-              <div className="px-3 py-2 font-bold text-gray-900 border-b border-gray-200 bg-gray-50">
-                LOCATIONS
-              </div>
-              {suggestions.locations.map((location, index) => (
-                <div
-                  key={`custom-location-${index}`}
-                  className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center"
-                  onClick={() => handleLocationSelected(location)}
-                >
-                  <MapPin className="h-4 w-4 mr-2 text-gray-400" />
-                  <span className="text-sm text-gray-900">{location}</span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>
