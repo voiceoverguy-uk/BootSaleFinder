@@ -45,9 +45,11 @@ export function LiveSearch({ onLocationChange }: LiveSearchProps = {}) {
           value={[radius]}
           onValueChange={(values) => setRadius(values[0])}
         />
-        <div className="flex justify-between text-xs text-gray-500 mt-1">
+        <div className="flex justify-between items-center text-xs text-gray-500 mt-1">
           <span>1 mile</span>
-          <span>{radius} miles</span>
+          <span className="text-sm font-bold text-gray-900 px-3 py-1 border border-red-400 rounded-md bg-white shadow-sm">
+            {radius} miles
+          </span>
           <span>50 miles</span>
         </div>
       </div>
