@@ -370,21 +370,6 @@ export function SearchResultsMap({
       </div>
     );
   }
-  
-  // Show a timeout message if loading takes too long
-  useEffect(() => {
-    if (isLoading && hasLocationData) {
-      const timeoutId = setTimeout(() => {
-        if (isLoading) {
-          console.log('Search map loading timeout reached');
-          setMapError('Map is taking longer than expected to load. Please try refreshing the page.');
-          setIsLoading(false);
-        }
-      }, 15000); // 15 second timeout for search map
-      
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isLoading, hasLocationData]);
 
   // Show error state
   if (mapError) {
