@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { LiveSearchInput } from './live-search-input';
 import { Slider } from '@/components/ui/slider';
+import { WeekendWeather } from './weekend-weather';
 
 export function LiveSearch() {
   const [location, setLocation] = useState('');
@@ -40,6 +41,11 @@ export function LiveSearch() {
           <span>150 miles</span>
         </div>
       </div>
+      
+      {/* Show weekend weather when user has entered a location */}
+      {location && location.length > 2 && (
+        <WeekendWeather location={location} />
+      )}
     </div>
   );
 }
