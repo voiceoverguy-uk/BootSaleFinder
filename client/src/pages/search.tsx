@@ -123,8 +123,8 @@ export default function SearchResults() {
                   searchLocation={searchLocation}
                   searchRadius={parseInt(searchRadius)}
                   results={results || []}
-                  height="400px"
-                  className="w-full"
+                  height="600px"
+                  className="w-full max-w-none"
                 />
               </div>
             )}
