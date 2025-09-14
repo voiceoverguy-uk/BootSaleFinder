@@ -60,19 +60,19 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
   }, [location]);
 
   const getWeatherIcon = (weatherId: number) => {
-    const iconClass = "h-4 w-4";
+    const iconClass = "h-5 w-5";
     if (weatherId >= 200 && weatherId < 300) {
-      return <CloudLightning className={`${iconClass} text-blue-600`} />;
+      return <CloudLightning className={`${iconClass} text-blue-200`} />;
     } else if (weatherId >= 300 && weatherId < 600) {
-      return <CloudRain className={`${iconClass} text-blue-600`} />;
+      return <CloudRain className={`${iconClass} text-blue-200`} />;
     } else if (weatherId >= 600 && weatherId < 700) {
-      return <CloudSnow className={`${iconClass} text-blue-600`} />;
+      return <CloudSnow className={`${iconClass} text-blue-200`} />;
     } else if (weatherId >= 700 && weatherId < 800) {
-      return <Wind className={`${iconClass} text-blue-600`} />;
+      return <Wind className={`${iconClass} text-blue-200`} />;
     } else if (weatherId === 800) {
-      return <Sun className={`${iconClass} text-yellow-500`} />;
+      return <Sun className={`${iconClass} text-yellow-300`} />;
     } else {
-      return <Cloud className={`${iconClass} text-blue-600`} />;
+      return <Cloud className={`${iconClass} text-blue-200`} />;
     }
   };
 
@@ -93,20 +93,20 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
   }
 
   return (
-    <div className="flex items-center justify-center text-white/90 text-sm mb-2" data-testid="compact-weekend-weather">
-      <span className="mr-3">Weekend weather:</span>
+    <div className="flex items-center justify-center text-white text-base font-semibold mb-3 bg-white/10 rounded-lg px-4 py-2 border border-red-400/60 backdrop-blur-sm" data-testid="compact-weekend-weather">
+      <span className="mr-4 text-white/90">Weekend weather:</span>
       
       {saturdayWeather && (
-        <div className="flex items-center mr-4" data-testid="compact-saturday-weather">
+        <div className="flex items-center mr-5" data-testid="compact-saturday-weather">
           {getWeatherIcon(saturdayWeather.weather[0].id)}
-          <span className="ml-1 mr-2">Sat {Math.round(saturdayWeather.main.temp - 273.15)}°C</span>
+          <span className="ml-2 font-bold">Sat {Math.round(saturdayWeather.main.temp - 273.15)}°C</span>
         </div>
       )}
 
       {sundayWeather && (
         <div className="flex items-center" data-testid="compact-sunday-weather">
           {getWeatherIcon(sundayWeather.weather[0].id)}
-          <span className="ml-1">Sun {Math.round(sundayWeather.main.temp - 273.15)}°C</span>
+          <span className="ml-2 font-bold">Sun {Math.round(sundayWeather.main.temp - 273.15)}°C</span>
         </div>
       )}
     </div>
