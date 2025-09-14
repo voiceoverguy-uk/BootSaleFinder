@@ -108,7 +108,7 @@ export function SearchResultsMap({
     // Initialize map
     const map = new window.google.maps.Map(mapRef.current, {
       center: { lat: 54.7023545, lng: -3.2765753 }, // Default to center of UK
-      zoom: 14,
+      zoom: 11,
       mapTypeControl: false,
       streetViewControl: false,
       fullscreenControl: true,
@@ -204,9 +204,9 @@ export function SearchResultsMap({
             
             map.fitBounds(bounds);
             
-            // Force a closer zoom level for better detail view
+            // Set zoom to show the full radius area
             setTimeout(() => {
-              map.setZoom(15);
+              map.setZoom(11);
             }, 100);
             
             // Add markers for car boot sales
@@ -257,8 +257,8 @@ export function SearchResultsMap({
                 });
                 setRadiusCircle(circle);
 
-                // Set a good zoom level for the area
-                map.setZoom(15);
+                // Set zoom to show the full radius area
+                map.setZoom(11);
 
                 // Add markers for car boot sales
                 addCarBootSaleMarkers(map, infoWin);
