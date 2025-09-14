@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import Layout from "@/components/layout";
 import SearchForm from "@/components/search-form";
 import ListingCard from "@/components/listing-card";
+import { SearchResultsMap } from "@/components/search-results-map";
 import { CarBootSale } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,6 +115,19 @@ export default function SearchResults() {
                 </p>
               )}
             </div>
+
+            {/* Search Results Map */}
+            {searchLocation && (
+              <div className="mb-6">
+                <SearchResultsMap
+                  searchLocation={searchLocation}
+                  searchRadius={parseInt(searchRadius)}
+                  results={results || []}
+                  height="400px"
+                  className="w-full"
+                />
+              </div>
+            )}
             
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-12">
