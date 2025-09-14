@@ -20,6 +20,100 @@ interface WeatherData {
   };
 }
 
+// Compact single-line version for homepage
+export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
+  const [saturdayWeather, setSaturdayWeather] = useState<WeatherData | null>(null);
+  const [sundayWeather, setSundayWeather] = useState<WeatherData | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchWeekendWeather = async () => {
+      if (!location) return;
+      
+      setLoading(true);
+      setSaturdayWeather(null);
+      setSundayWeather(null);
+      
+      try {
+        const [satResponse, sunResponse] = await Promise.all([
+          fetch(`/api/weather?location=${encodeURIComponent(location)}&dayOfWeek=saturday`),
+          fetch(`/api/weather?location=${encodeURIComponent(location)}&dayOfWeek=sunday`)
+        ]);
+        
+        if (satResponse.ok) {
+          const satData = await satResponse.json();
+          setSaturdayWeather(satData);
+        }
+        
+        if (sunResponse.ok) {
+          const sunData = await sunResponse.json();
+          setSundayWeather(sunData);
+        }
+      } catch (err) {
+        console.error('Error fetching weekend weather:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchWeekendWeather();
+  }, [location]);
+
+  const getWeatherIcon = (weatherId: number) => {
+    const iconClass = "h-4 w-4";
+    if (weatherId >= 200 && weatherId < 300) {
+      return <CloudLightning className={`${iconClass} text-blue-600`} />;
+    } else if (weatherId >= 300 && weatherId < 600) {
+      return <CloudRain className={`${iconClass} text-blue-600`} />;
+    } else if (weatherId >= 600 && weatherId < 700) {
+      return <CloudSnow className={`${iconClass} text-blue-600`} />;
+    } else if (weatherId >= 700 && weatherId < 800) {
+      return <Wind className={`${iconClass} text-blue-600`} />;
+    } else if (weatherId === 800) {
+      return <Sun className={`${iconClass} text-yellow-500`} />;
+    } else {
+      return <Cloud className={`${iconClass} text-blue-600`} />;
+    }
+  };
+
+  if (!location) return null;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center text-white/80 text-sm mb-2" data-testid="weekend-weather-loading">
+        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+        <span>Loading weekend weather...</span>
+      </div>
+    );
+  }
+
+  // Only show if we have at least one day of weather data
+  if (!saturdayWeather && !sundayWeather) {
+    return null;
+  }
+
+  return (
+    <div className="flex items-center justify-center text-white/90 text-sm mb-2" data-testid="compact-weekend-weather">
+      <span className="mr-3">Weekend weather:</span>
+      
+      {saturdayWeather && (
+        <div className="flex items-center mr-4" data-testid="compact-saturday-weather">
+          {getWeatherIcon(saturdayWeather.weather[0].id)}
+          <span className="ml-1 mr-2">Sat {Math.round(saturdayWeather.main.temp - 273.15)}°C</span>
+        </div>
+      )}
+
+      {sundayWeather && (
+        <div className="flex items-center" data-testid="compact-sunday-weather">
+          {getWeatherIcon(sundayWeather.weather[0].id)}
+          <span className="ml-1">Sun {Math.round(sundayWeather.main.temp - 273.15)}°C</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Original card-based version for search results
 export function WeekendWeather({ location }: WeekendWeatherProps) {
   const [saturdayWeather, setSaturdayWeather] = useState<WeatherData | null>(null);
   const [sundayWeather, setSundayWeather] = useState<WeatherData | null>(null);

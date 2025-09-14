@@ -2,12 +2,22 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { LiveSearchInput } from './live-search-input';
 import { Slider } from '@/components/ui/slider';
-import { WeekendWeather } from './weekend-weather';
 
-export function LiveSearch() {
+interface LiveSearchProps {
+  onLocationChange?: (location: string) => void;
+}
+
+export function LiveSearch({ onLocationChange }: LiveSearchProps = {}) {
   const [location, setLocation] = useState('');
   const [radius, setRadius] = useState(10);
   const [, navigate] = useLocation();
+
+  const handleLocationChange = (newLocation: string) => {
+    setLocation(newLocation);
+    if (onLocationChange) {
+      onLocationChange(newLocation);
+    }
+  };
 
   const handleSearch = (searchLocation: string, searchRadius: number) => {
     const searchParams = new URLSearchParams();
@@ -21,7 +31,7 @@ export function LiveSearch() {
     <div className="space-y-4">
       <LiveSearchInput 
         value={location}
-        onChange={setLocation}
+        onChange={handleLocationChange}
         placeholder="Where would you like to go Car Boot?"
         onSearch={handleSearch}
         radius={radius}
@@ -41,11 +51,6 @@ export function LiveSearch() {
           <span>50 miles</span>
         </div>
       </div>
-      
-      {/* Show weekend weather when user has entered a location */}
-      {location && location.length > 2 && (
-        <WeekendWeather location={location} />
-      )}
     </div>
   );
 }

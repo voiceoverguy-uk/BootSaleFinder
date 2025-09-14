@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,11 @@ import ListingCard from "@/components/listing-card";
 import Layout from "@/components/layout";
 import { CarBootSale } from "@shared/schema";
 import { LiveSearch } from "@/components/live-search";
+import { CompactWeekendWeather } from "@/components/weekend-weather";
 
 export default function Home() {
+  const [searchLocation, setSearchLocation] = useState('');
+  
   // Fetch featured car boot sales
   const { data: featuredSales, isLoading } = useQuery<CarBootSale[]>({
     queryKey: ['/api/car-boot-sales'],
@@ -27,13 +30,18 @@ export default function Home() {
               <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
                 Find a Car Boot Sale
               </h1>
-              <p className="text-lg md:text-xl mb-8 max-w-2xl mx-auto">
+              <p className="text-lg md:text-xl mb-6 max-w-2xl mx-auto">
                 Browse thousands of car boot sales across the United Kingdom.
               </p>
               
+              {/* Weekend Weather - positioned above search */}
+              {searchLocation && searchLocation.length > 2 && (
+                <CompactWeekendWeather location={searchLocation} />
+              )}
+              
               {/* Search Box */}
               <div className="bg-white rounded-xl shadow-xl p-6 text-left">
-                <LiveSearch />
+                <LiveSearch onLocationChange={setSearchLocation} />
               </div>
             </div>
           </div>
