@@ -301,7 +301,7 @@ export default function ListingDetail() {
                         <div className="flex items-start">
                           <Info className="h-5 w-5 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
                           <div>
-                            <h3 className="font-heading text-lg font-semibold mb-1">Additional Information</h3>
+                            <h3 className="font-heading text-lg font-semibold mb-1">Car Boot Sale Description</h3>
                             <p className="text-gray-700">{sale.otherInfo}</p>
                           </div>
                         </div>

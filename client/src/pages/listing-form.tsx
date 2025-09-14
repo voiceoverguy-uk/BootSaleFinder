@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, Info } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -31,6 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function ListingForm() {
   const [, setLocation] = useLocation();
@@ -544,16 +545,33 @@ export default function ListingForm() {
                     name="otherInfo"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Other Information</FormLabel>
+                        <div className="flex items-center gap-2">
+                          <FormLabel>Car Boot Sale Description</FormLabel>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button type="button" className="text-gray-400 hover:text-gray-600">
+                                  <Info className="h-4 w-4" data-testid="info-button-description" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                <p className="text-sm">
+                                  Make this as detailed as you can to entice people to your boot sale. Talk about easy access, great location, popular, park nearby for kids etc.
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
                         <FormControl>
                           <textarea
                             className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            placeholder="Any other details visitors should know (payment methods, restrictions, etc.)"
+                            placeholder="Describe your car boot sale in detail to attract more visitors..."
                             {...field}
+                            data-testid="textarea-description"
                           />
                         </FormControl>
                         <FormDescription>
-                          Additional information about your event 
+                          Detailed description of your car boot sale event
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
