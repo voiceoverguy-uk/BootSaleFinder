@@ -95,30 +95,25 @@ export default function ListingDetail() {
                 <div className="md:col-span-2 flex flex-col">
                   <h3 className="text-lg font-semibold px-4 pt-4 pb-2">Location</h3>
                   <div className="flex-grow px-4 pb-4">
-                    {/* Direct Google Maps link with static image for more reliable display */}
+                    {/* Interactive Google Map */}
                     <div className="rounded-lg border border-gray-100 shadow-sm overflow-hidden h-[240px] relative">
-                      <a 
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block w-full h-full"
-                      >
-                        {/* Static map background */}
-                        <div className="w-full h-full bg-blue-50 flex items-center justify-center">
-                          <div className="text-center">
-                            <MapPin className="h-8 w-8 mx-auto mb-2 text-primary" />
-                            <h4 className="font-medium text-gray-800">View on Google Maps</h4>
-                            <p className="text-sm text-gray-600 mt-1">{sale.address || sale.location}</p>
-                          </div>
-                        </div>
-                        
-                        {/* Overlay button */}
-                        <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-                          <div className="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium shadow-md">
-                            Get Directions
-                          </div>
-                        </div>
-                      </a>
+                      <GoogleMap 
+                        address={sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`}
+                        className="w-full h-full"
+                      />
+                      
+                      {/* Get Directions button overlay */}
+                      <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+                        <a 
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-md transition-colors"
+                          data-testid="button-get-directions"
+                        >
+                          Get Directions
+                        </a>
+                      </div>
                     </div>
                     <div className="mt-2 text-sm">
                       <div className="flex items-center text-gray-600">
@@ -332,11 +327,11 @@ export default function ListingDetail() {
                     </Link>
                     
                     <a 
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address)}`}
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <Button className="bg-primary hover:bg-primary/90">
+                      <Button className="bg-primary hover:bg-primary/90" data-testid="button-get-directions-footer">
                         Get Directions
                       </Button>
                     </a>
