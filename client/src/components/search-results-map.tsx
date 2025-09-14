@@ -257,13 +257,13 @@ export function SearchResultsMap({
     // Use circle bounds for proper zoom fitting instead of manual zoom bucketing
     const circleBounds = radiusCircleRef.current.getBounds();
     if (circleBounds) {
-      // Fit the map to circle bounds with padding
+      // Fit the map to circle bounds with minimal padding so circle fills the screen
       mapInstanceRef.current.fitBounds(circleBounds, {
         padding: {
-          top: 50,
-          right: 50,
-          bottom: 50,
-          left: 50
+          top: 20,
+          right: 20,
+          bottom: 20,
+          left: 20
         }
       });
 
