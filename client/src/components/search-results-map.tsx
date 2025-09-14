@@ -206,7 +206,7 @@ export function SearchResultsMap({
             
             // Force a closer zoom level for better detail view
             setTimeout(() => {
-              map.setZoom(16);
+              map.setZoom(15);
             }, 100);
             
             // Add markers for car boot sales
@@ -258,7 +258,7 @@ export function SearchResultsMap({
                 setRadiusCircle(circle);
 
                 // Set a good zoom level for the area
-                map.setZoom(16);
+                map.setZoom(15);
 
                 // Add markers for car boot sales
                 addCarBootSaleMarkers(map, infoWin);
