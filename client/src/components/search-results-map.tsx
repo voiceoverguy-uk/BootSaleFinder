@@ -89,19 +89,20 @@ export function SearchResultsMap({
 
   // Initialize map when API is loaded
   useEffect(() => {
-    if (!mapLoaded || !mapRef.current || !hasLocationData) {
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    
     // Add a timeout to prevent infinite loading
     const loadingTimeout = setTimeout(() => {
       console.warn('Map initialization timeout after 10 seconds');
       setIsLoading(false);
       setMapError('Map initialization timed out. Please try refreshing the page.');
     }, 10000);
+
+    if (!mapLoaded || !mapRef.current || !hasLocationData) {
+      clearTimeout(loadingTimeout);
+      setIsLoading(false);
+      return () => clearTimeout(loadingTimeout);
+    }
+
+    setIsLoading(true);
 
     // Initialize map
     const map = new window.google.maps.Map(mapRef.current, {
