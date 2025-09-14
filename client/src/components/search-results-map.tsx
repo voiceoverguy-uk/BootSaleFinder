@@ -89,20 +89,21 @@ export function SearchResultsMap({
 
   // Initialize map when API is loaded
   useEffect(() => {
+    let loadingTimeout: NodeJS.Timeout;
+    
+    if (!mapLoaded || !mapRef.current || !hasLocationData) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    
     // Add a timeout to prevent infinite loading
-    const loadingTimeout = setTimeout(() => {
+    loadingTimeout = setTimeout(() => {
       console.warn('Map initialization timeout after 10 seconds');
       setIsLoading(false);
       setMapError('Map initialization timed out. Please try refreshing the page.');
     }, 10000);
-
-    if (!mapLoaded || !mapRef.current || !hasLocationData) {
-      clearTimeout(loadingTimeout);
-      setIsLoading(false);
-      return () => clearTimeout(loadingTimeout);
-    }
-
-    setIsLoading(true);
 
     // Initialize map
     const map = new window.google.maps.Map(mapRef.current, {
@@ -137,7 +138,7 @@ export function SearchResultsMap({
         
         geocoder.geocode({ address: searchAddress }, (results: any, status: any) => {
           console.log('Geocoder response for search location:', status, results && results.length ? 'with results' : 'no results');
-          clearTimeout(loadingTimeout);
+          if (loadingTimeout) clearTimeout(loadingTimeout);
           
           if (status === 'OK' && results && results.length > 0) {
             const location = results[0].geometry.location;
@@ -213,7 +214,7 @@ export function SearchResultsMap({
             console.log('Trying simplified search address:', simplifiedAddress);
             
             geocoder.geocode({ address: `${simplifiedAddress}, UK` }, (simpleResults: any, simpleStatus: any) => {
-              clearTimeout(loadingTimeout);
+              if (loadingTimeout) clearTimeout(loadingTimeout);
               if (simpleStatus === 'OK' && simpleResults && simpleResults.length > 0) {
                 const location = simpleResults[0].geometry.location;
                 console.log('Found location with simplified search address:', location.lat(), location.lng());
@@ -263,18 +264,19 @@ export function SearchResultsMap({
         });
       } catch (error) {
         console.error('Error during geocoding search location:', error);
-        clearTimeout(loadingTimeout);
+        if (loadingTimeout) clearTimeout(loadingTimeout);
         setMapError('Error processing the search location');
         setIsLoading(false);
       }
     } else {
-      clearTimeout(loadingTimeout);
       setIsLoading(false);
     }
     
     // Cleanup function
     return () => {
-      clearTimeout(loadingTimeout);
+      if (loadingTimeout) {
+        clearTimeout(loadingTimeout);
+      }
     };
   }, [mapLoaded, searchLocation, searchRadius, results]);
 
