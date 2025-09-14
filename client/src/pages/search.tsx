@@ -91,9 +91,9 @@ export default function SearchResults() {
                     </Badge>
                   )}
                   {searchRadius && (
-                    <Badge variant="secondary" className="text-sm">
+                    <span className="font-bold text-gray-900 px-3 py-1 border border-red-400 rounded-md bg-white shadow-sm text-sm">
                       Within {searchRadius} miles
-                    </Badge>
+                    </span>
                   )}
                   {searchDay && (
                     <Badge variant="secondary" className="text-sm">

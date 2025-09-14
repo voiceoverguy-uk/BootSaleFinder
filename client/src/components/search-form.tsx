@@ -148,7 +148,7 @@ export default function SearchForm({ compact = false, initialValues }: SearchFor
                   </FormControl>
                   <div className="flex justify-between text-xs text-gray-500 mt-1">
                     <span>1 mile</span>
-                    <span>{radius} miles</span>
+                    <span className="font-bold text-gray-900 px-3 py-1 border border-red-400 rounded-md bg-white shadow-sm">{radius} miles</span>
                     <span>50 miles</span>
                   </div>
                 </FormItem>
