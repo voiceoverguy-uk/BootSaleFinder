@@ -26,18 +26,28 @@ export function SearchResultsMap({
   height = '400px' 
 }: SearchResultsMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
+  
+  // State management
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [mapInstance, setMapInstance] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [markers, setMarkers] = useState<any[]>([]);
-  const [infoWindow, setInfoWindow] = useState<any>(null);
-  const [radiusCircle, setRadiusCircle] = useState<any>(null);
-
+  
+  // Refs for map instances to avoid re-initialization
+  const mapInstanceRef = useRef<any>(null);
+  const geocoderRef = useRef<any>(null);
+  const infoWindowRef = useRef<any>(null);
+  const centerMarkerRef = useRef<any>(null);
+  const radiusCircleRef = useRef<any>(null);
+  const markersRef = useRef<any[]>([]);
+  
+  // Concurrency control refs
+  const geocodeRequestIdRef = useRef<number>(0);
+  const markerRequestIdRef = useRef<number>(0);
+  
   // Helper to determine if we have location data
   const hasLocationData = !!searchLocation;
 
-  // Load Google Maps API
+  // Load Google Maps API only once
   useEffect(() => {
     if (window.google?.maps) {
       setMapLoaded(true);
@@ -87,298 +97,287 @@ export function SearchResultsMap({
     };
   }, []);
 
-  // Initialize map when API is loaded
+  // Initialize map only once when API is loaded and ref is available
   useEffect(() => {
-    let loadingTimeout: NodeJS.Timeout;
-    
-    if (!mapLoaded || !mapRef.current || !hasLocationData) {
+    if (!mapLoaded || !mapRef.current || mapInstanceRef.current) {
+      return;
+    }
+
+    try {
+      console.log('Initializing Google Map instance');
+      
+      // Initialize map
+      const map = new window.google.maps.Map(mapRef.current, {
+        center: { lat: 54.7023545, lng: -3.2765753 }, // Default to center of UK
+        zoom: 6, // Start with a wide view
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true,
+        zoomControl: true,
+      });
+
+      // Store map instance and other tools in refs
+      mapInstanceRef.current = map;
+      geocoderRef.current = new window.google.maps.Geocoder();
+      infoWindowRef.current = new window.google.maps.InfoWindow();
+
+      console.log('Google Map initialized successfully');
+      
+    } catch (error) {
+      console.error('Error initializing Google Map:', error);
+      setMapError('Failed to initialize map');
+    }
+  }, [mapLoaded]);
+
+  // Handle search location updates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !geocoderRef.current || !searchLocation) {
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
     
-    // Add a timeout to prevent infinite loading
-    loadingTimeout = setTimeout(() => {
-      console.warn('Map initialization timeout after 10 seconds');
-      setIsLoading(false);
-      setMapError('Map initialization timed out. Please try refreshing the page.');
-    }, 10000);
+    // Increment request ID for concurrency control
+    const requestId = ++geocodeRequestIdRef.current;
+    
+    console.log(`Starting geocode request ${requestId} for location:`, searchLocation);
 
-    // Initialize map
-    const map = new window.google.maps.Map(mapRef.current, {
-      center: { lat: 54.7023545, lng: -3.2765753 }, // Default to center of UK
-      zoom: 11,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: true,
-      zoomControl: true,
-    });
-
-    setMapInstance(map);
-
-    // Create info window
-    const infoWin = new window.google.maps.InfoWindow();
-    setInfoWindow(infoWin);
-
-    // Geocode the search location
-    if (searchLocation) {
-      console.log('Attempting to geocode search location:', searchLocation);
-      
-      try {
-        const geocoder = new window.google.maps.Geocoder();
-        
-        // For UK addresses, append "UK" if it's not already included
-        let searchAddress = searchLocation;
-        if (!searchAddress.toLowerCase().includes('uk') && 
-            !searchAddress.toLowerCase().includes('united kingdom')) {
-          searchAddress = `${searchAddress}, UK`;
-        }
-        
-        console.log('Using geocoder with search address:', searchAddress);
-        
-        geocoder.geocode({ address: searchAddress }, (results: any, status: any) => {
-          console.log('Geocoder response for search location:', status, results && results.length ? 'with results' : 'no results');
-          if (loadingTimeout) clearTimeout(loadingTimeout);
-          
-          if (status === 'OK' && results && results.length > 0) {
-            const location = results[0].geometry.location;
-            console.log('Found search location:', location.lat(), location.lng());
-            
-            // Center map on search location
-            map.setCenter(location);
-            
-            // Add search location marker
-            new window.google.maps.Marker({
-              map,
-              position: location,
-              title: `Search Center: ${searchLocation}`,
-              icon: {
-                url: 'data:image/svg+xml;base64,' + btoa(`
-                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                    <circle cx="12" cy="10" r="3"/>
-                  </svg>
-                `),
-                scaledSize: new window.google.maps.Size(32, 32),
-                anchor: new window.google.maps.Point(16, 32)
-              }
-            });
-
-            // Add radius circle
-            const circle = new window.google.maps.Circle({
-              strokeColor: '#dc2626',
-              strokeOpacity: 0.9,
-              strokeWeight: 4,
-              fillColor: '#dc2626',
-              fillOpacity: 0.15,
-              map,
-              center: location,
-              radius: searchRadius * 1609.344, // Convert miles to meters
-            });
-            setRadiusCircle(circle);
-
-            // Adjust zoom to fit the circle
-            const bounds = new window.google.maps.LatLngBounds();
-            bounds.extend(location);
-            
-            // Add points around the circle to the bounds
-            const earthRadius = 6371000; // Earth's radius in meters
-            const radiusInMeters = searchRadius * 1609.344;
-            const lat = location.lat() * Math.PI / 180;
-            const lng = location.lng() * Math.PI / 180;
-            
-            for (let i = 0; i < 8; i++) {
-              const angle = (i * 45) * Math.PI / 180;
-              const deltaLat = radiusInMeters * Math.cos(angle) / earthRadius;
-              const deltaLng = radiusInMeters * Math.sin(angle) / (earthRadius * Math.cos(lat));
-              
-              const pointLat = lat + deltaLat;
-              const pointLng = lng + deltaLng;
-              
-              bounds.extend(new window.google.maps.LatLng(
-                pointLat * 180 / Math.PI,
-                pointLng * 180 / Math.PI
-              ));
-            }
-            
-            // Set appropriate zoom level based on search radius (instead of fitBounds)
-            let zoomLevel;
-            if (searchRadius <= 1) {
-              zoomLevel = 14; // Close zoom for 1 mile
-            } else if (searchRadius <= 5) {
-              zoomLevel = 12; // Medium zoom for 5 miles
-            } else if (searchRadius <= 10) {
-              zoomLevel = 11; // Good zoom for 10 miles
-            } else if (searchRadius <= 25) {
-              zoomLevel = 9; // Wider zoom for 25 miles
-            } else {
-              zoomLevel = 8; // Very wide zoom for 50+ miles
-            }
-            map.setZoom(zoomLevel);
-            
-            // Add markers for car boot sales
-            addCarBootSaleMarkers(map, infoWin);
-            
-          } else {
-            console.error('Geocoding failed for search location:', status);
-            
-            // Try a more generic geocoding with just the city/town name
-            const simplifiedAddress = searchLocation.split(',')[0];
-            console.log('Trying simplified search address:', simplifiedAddress);
-            
-            geocoder.geocode({ address: `${simplifiedAddress}, UK` }, (simpleResults: any, simpleStatus: any) => {
-              if (loadingTimeout) clearTimeout(loadingTimeout);
-              if (simpleStatus === 'OK' && simpleResults && simpleResults.length > 0) {
-                const location = simpleResults[0].geometry.location;
-                console.log('Found location with simplified search address:', location.lat(), location.lng());
-                
-                map.setCenter(location);
-                
-                // Add search location marker
-                new window.google.maps.Marker({
-                  map,
-                  position: location,
-                  title: `Search Center: ${searchLocation}`,
-                  icon: {
-                    url: 'data:image/svg+xml;base64,' + btoa(`
-                      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                        <circle cx="12" cy="10" r="3"/>
-                      </svg>
-                    `),
-                    scaledSize: new window.google.maps.Size(32, 32),
-                    anchor: new window.google.maps.Point(16, 32)
-                  }
-                });
-
-                // Add radius circle
-                const circle = new window.google.maps.Circle({
-                  strokeColor: '#dc2626',
-                  strokeOpacity: 0.9,
-                  strokeWeight: 4,
-                  fillColor: '#dc2626',
-                  fillOpacity: 0.15,
-                  map,
-                  center: location,
-                  radius: searchRadius * 1609.344, // Convert miles to meters
-                });
-                setRadiusCircle(circle);
-
-                // Set appropriate zoom level based on search radius
-                let zoomLevel;
-                if (searchRadius <= 1) {
-                  zoomLevel = 14; // Close zoom for 1 mile
-                } else if (searchRadius <= 5) {
-                  zoomLevel = 12; // Medium zoom for 5 miles
-                } else if (searchRadius <= 10) {
-                  zoomLevel = 11; // Good zoom for 10 miles
-                } else if (searchRadius <= 25) {
-                  zoomLevel = 9; // Wider zoom for 25 miles
-                } else {
-                  zoomLevel = 8; // Very wide zoom for 50+ miles
-                }
-                map.setZoom(zoomLevel);
-
-                // Add markers for car boot sales
-                addCarBootSaleMarkers(map, infoWin);
-                
-              } else {
-                console.error('Simplified geocoding failed for search location:', simpleStatus);
-                setMapError('Could not find the search location on the map. Please check the location.');
-                setIsLoading(false);
-              }
-            });
-          }
-        });
-      } catch (error) {
-        console.error('Error during geocoding search location:', error);
-        if (loadingTimeout) clearTimeout(loadingTimeout);
-        setMapError('Error processing the search location');
-        setIsLoading(false);
-      }
-    } else {
-      setIsLoading(false);
+    // Clear previous center marker if it exists
+    if (centerMarkerRef.current) {
+      centerMarkerRef.current.setMap(null);
+      centerMarkerRef.current = null;
     }
-    
-    // Cleanup function
-    return () => {
-      if (loadingTimeout) {
-        clearTimeout(loadingTimeout);
+
+    // For UK addresses, append "UK" if it's not already included
+    let searchAddress = searchLocation;
+    if (!searchAddress.toLowerCase().includes('uk') && 
+        !searchAddress.toLowerCase().includes('united kingdom')) {
+      searchAddress = `${searchAddress}, UK`;
+    }
+
+    const handleGeocodeSuccess = (location: any) => {
+      if (geocodeRequestIdRef.current !== requestId) {
+        console.log(`Ignoring stale geocode response ${requestId}`);
+        return;
       }
-    };
-  }, [mapLoaded, searchLocation, searchRadius, results]);
 
-  // Function to add car boot sale markers
-  const addCarBootSaleMarkers = (map: any, infoWin: any) => {
-    // Clear existing markers
-    markers.forEach(marker => marker.setMap(null));
-    
-    const newMarkers: any[] = [];
-    
-    results.forEach((sale, index) => {
-      // Try to geocode each car boot sale location
-      if (sale.address) {
-        const geocoder = new window.google.maps.Geocoder();
-        
-        let saleAddress = sale.address;
-        if (!saleAddress.toLowerCase().includes('uk') && 
-            !saleAddress.toLowerCase().includes('united kingdom')) {
-          saleAddress = `${saleAddress}, UK`;
+      console.log(`Geocode request ${requestId} successful:`, location.lat(), location.lng());
+      
+      // Center map on search location
+      mapInstanceRef.current.setCenter(location);
+      
+      // Add search location marker
+      centerMarkerRef.current = new window.google.maps.Marker({
+        map: mapInstanceRef.current,
+        position: location,
+        title: `Search Center: ${searchLocation}`,
+        icon: {
+          url: 'data:image/svg+xml;base64,' + btoa(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          `),
+          scaledSize: new window.google.maps.Size(32, 32),
+          anchor: new window.google.maps.Point(16, 32)
         }
-        
-        geocoder.geocode({ address: saleAddress }, (results: any, status: any) => {
-          if (status === 'OK' && results && results.length > 0) {
-            const location = results[0].geometry.location;
-            
-            // Create marker for car boot sale
-            const marker = new window.google.maps.Marker({
-              map,
-              position: location,
-              title: sale.name,
-              icon: {
-                url: 'data:image/svg+xml;base64,' + btoa(`
-                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                    <path d="M8 11h.01M16 11h.01M12 7c1.1 0 2 .9 2 2v2c0 1.1-.9 2-2 2s-2-.9-2-2V9c0-1.1.9-2 2-2z"/>
-                  </svg>
-                `),
-                scaledSize: new window.google.maps.Size(28, 28),
-                anchor: new window.google.maps.Point(14, 28)
-              }
-            });
+      });
 
-            // Add click listener for info window
-            marker.addListener('click', () => {
-              const content = `
-                <div class="p-3 max-w-sm">
-                  <h3 class="font-bold text-lg mb-2">${sale.name}</h3>
-                  <p class="text-sm text-gray-600 mb-2">📍 ${sale.address}</p>
-                  <p class="text-sm mb-2"><strong>Day:</strong> ${sale.dayOfWeek.charAt(0).toUpperCase() + sale.dayOfWeek.slice(1)}</p>
-                  <p class="text-sm mb-2"><strong>Time:</strong> ${sale.startTime} - ${sale.endTime}</p>
-                  <p class="text-sm mb-2"><strong>Car:</strong> £${sale.carPrice} | <strong>Van:</strong> £${sale.vanPrice}</p>
-                  ${sale.freeParking ? '<p class="text-sm text-green-600 mb-2">✅ Free parking</p>' : ''}
-                  ${sale.hasCatering ? '<p class="text-sm text-blue-600 mb-2">🍕 Catering available</p>' : ''}
-                  <div class="mt-3">
-                    <a href="/listing/${sale.id}" class="inline-block px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 text-decoration-none">
-                      View Details
-                    </a>
-                  </div>
-                </div>
-              `;
-              
-              infoWin.setContent(content);
-              infoWin.open(map, marker);
-            });
+      setIsLoading(false);
+    };
 
-            newMarkers.push(marker);
-          }
-        });
+    const handleGeocodeError = (status: any) => {
+      if (geocodeRequestIdRef.current !== requestId) {
+        console.log(`Ignoring stale geocode error ${requestId}`);
+        return;
+      }
+
+      console.error(`Geocode request ${requestId} failed:`, status);
+      
+      // Try a simplified address as fallback
+      const simplifiedAddress = searchLocation.split(',')[0];
+      console.log(`Trying simplified search address: ${simplifiedAddress}, UK`);
+      
+      geocoderRef.current.geocode({ address: `${simplifiedAddress}, UK` }, (simpleResults: any, simpleStatus: any) => {
+        if (geocodeRequestIdRef.current !== requestId) {
+          console.log(`Ignoring stale simplified geocode response ${requestId}`);
+          return;
+        }
+
+        if (simpleStatus === 'OK' && simpleResults && simpleResults.length > 0) {
+          handleGeocodeSuccess(simpleResults[0].geometry.location);
+        } else {
+          console.error(`Simplified geocode request ${requestId} failed:`, simpleStatus);
+          setMapError('Could not find the search location on the map. Please check the location.');
+          setIsLoading(false);
+        }
+      });
+    };
+
+    // Start geocoding
+    geocoderRef.current.geocode({ address: searchAddress }, (results: any, status: any) => {
+      if (status === 'OK' && results && results.length > 0) {
+        handleGeocodeSuccess(results[0].geometry.location);
+      } else {
+        handleGeocodeError(status);
       }
     });
+
+  }, [searchLocation]);
+
+  // Handle radius circle updates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !centerMarkerRef.current || !searchRadius) {
+      return;
+    }
+
+    console.log('Updating radius circle for', searchRadius, 'miles');
+
+    // Clear previous radius circle if it exists
+    if (radiusCircleRef.current) {
+      radiusCircleRef.current.setMap(null);
+      radiusCircleRef.current = null;
+    }
+
+    const centerPosition = centerMarkerRef.current.getPosition();
     
-    setMarkers(newMarkers);
-  };
+    // Add new radius circle
+    radiusCircleRef.current = new window.google.maps.Circle({
+      strokeColor: '#dc2626',
+      strokeOpacity: 0.9,
+      strokeWeight: 4,
+      fillColor: '#dc2626',
+      fillOpacity: 0.15,
+      map: mapInstanceRef.current,
+      center: centerPosition,
+      radius: searchRadius * 1609.344, // Convert miles to meters
+    });
+
+    // Use circle bounds for proper zoom fitting instead of manual zoom bucketing
+    const circleBounds = radiusCircleRef.current.getBounds();
+    if (circleBounds) {
+      // Fit the map to circle bounds with padding
+      mapInstanceRef.current.fitBounds(circleBounds, {
+        padding: {
+          top: 50,
+          right: 50,
+          bottom: 50,
+          left: 50
+        }
+      });
+
+      // Ensure reasonable zoom limits
+      const listener = window.google.maps.event.addListenerOnce(mapInstanceRef.current, 'bounds_changed', () => {
+        const zoom = mapInstanceRef.current.getZoom();
+        if (zoom > 15) {
+          mapInstanceRef.current.setZoom(15); // Max zoom cap
+        } else if (zoom < 6) {
+          mapInstanceRef.current.setZoom(6);  // Min zoom cap
+        }
+      });
+    }
+
+  }, [searchRadius]);
+
+  // Handle marker updates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !infoWindowRef.current || !results) {
+      return;
+    }
+
+    console.log('Updating car boot sale markers for', results.length, 'results');
+
+    // Increment request ID for concurrency control
+    const requestId = ++markerRequestIdRef.current;
+
+    // Clear existing markers
+    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current = [];
+
+    if (results.length === 0) {
+      return;
+    }
+
+    const newMarkers: any[] = [];
+    let processedCount = 0;
+    const totalResults = results.length;
+
+    results.forEach((sale, index) => {
+      if (!sale.address) {
+        processedCount++;
+        return;
+      }
+
+      let saleAddress = sale.address;
+      if (!saleAddress.toLowerCase().includes('uk') && 
+          !saleAddress.toLowerCase().includes('united kingdom')) {
+        saleAddress = `${saleAddress}, UK`;
+      }
+
+      geocoderRef.current.geocode({ address: saleAddress }, (geocodeResults: any, status: any) => {
+        processedCount++;
+        
+        // Check if this is a stale request
+        if (markerRequestIdRef.current !== requestId) {
+          console.log(`Ignoring stale marker geocode response for ${sale.name}`);
+          return;
+        }
+
+        if (status === 'OK' && geocodeResults && geocodeResults.length > 0) {
+          const location = geocodeResults[0].geometry.location;
+          
+          // Create marker for car boot sale
+          const marker = new window.google.maps.Marker({
+            map: mapInstanceRef.current,
+            position: location,
+            title: sale.name,
+            icon: {
+              url: 'data:image/svg+xml;base64,' + btoa(`
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                  <path d="M8 11h.01M16 11h.01M12 7c1.1 0 2 .9 2 2v2c0 1.1-.9 2-2 2s-2-.9-2-2V9c0-1.1.9-2 2-2z"/>
+                </svg>
+              `),
+              scaledSize: new window.google.maps.Size(28, 28),
+              anchor: new window.google.maps.Point(14, 28)
+            }
+          });
+
+          // Add click listener for info window
+          marker.addListener('click', () => {
+            const content = `
+              <div class="p-3 max-w-sm">
+                <h3 class="font-bold text-lg mb-2">${sale.name}</h3>
+                <p class="text-sm text-gray-600 mb-2">📍 ${sale.address}</p>
+                <p class="text-sm mb-2"><strong>Day:</strong> ${sale.dayOfWeek.charAt(0).toUpperCase() + sale.dayOfWeek.slice(1)}</p>
+                <p class="text-sm mb-2"><strong>Time:</strong> ${sale.startTime} - ${sale.endTime}</p>
+                <p class="text-sm mb-2"><strong>Car:</strong> £${sale.carPrice} | <strong>Van:</strong> £${sale.vanPrice}</p>
+                ${sale.freeParking ? '<p class="text-sm text-green-600 mb-2">✅ Free parking</p>' : ''}
+                ${sale.hasCatering ? '<p class="text-sm text-blue-600 mb-2">🍕 Catering available</p>' : ''}
+                <div class="mt-3">
+                  <a href="/listing/${sale.id}" class="inline-block px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 text-decoration-none">
+                    View Details
+                  </a>
+                </div>
+              </div>
+            `;
+            
+            infoWindowRef.current.setContent(content);
+            infoWindowRef.current.open(mapInstanceRef.current, marker);
+          });
+
+          newMarkers.push(marker);
+        } else {
+          console.warn(`Failed to geocode ${sale.name} at ${sale.address}:`, status);
+        }
+      });
+    });
+
+    // Store the new markers
+    markersRef.current = newMarkers;
+
+  }, [results]);
 
   // Show loading state
   if (isLoading && hasLocationData) {
