@@ -465,7 +465,7 @@ export function SearchResultsMap({
       </div>
 
       {/* Results summary */}
-      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-md">
+      <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-md">
         <div className="text-sm font-medium text-gray-700">
           {results.length} {results.length === 1 ? 'sale' : 'sales'} found
         </div>
