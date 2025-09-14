@@ -226,33 +226,50 @@ export function LiveSearchInput({
   
   return (
     <div className="relative w-full" ref={wrapperRef}>
-      {/* Search Input */}
-      <div className="relative">
-        <Input
-          ref={inputRef}
-          value={inputValue}
-          onChange={handleInputChange}
-          onFocus={() => setShowDropdown(true)}
-          placeholder={placeholder}
-          className="pl-9"
-          autoComplete="off"
-        />
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-          <MapPin className="h-4 w-4" />
-        </div>
-        {isLoading && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
+      {/* Search Input with inline button */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Input
+            ref={inputRef}
+            value={inputValue}
+            onChange={handleInputChange}
+            onFocus={() => setShowDropdown(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSearch();
+              }
+            }}
+            placeholder={placeholder}
+            className="pl-9"
+            autoComplete="off"
+            data-testid="input-search-location"
+          />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+            <MapPin className="h-4 w-4" />
           </div>
-        )}
+          {isLoading && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <svg className="animate-spin h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </div>
+          )}
+        </div>
+        <Button 
+          onClick={handleSearch}
+          disabled={!inputValue || inputValue.length < 2}
+          className="bg-primary hover:bg-primary/90 px-6"
+          data-testid="button-search"
+        >
+          Search
+        </Button>
       </div>
       
       {/* Combined Dropdown with all search suggestions */}
       {showDropdown && hasAnySuggestions && (
-        <div className="absolute z-50 w-full bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden top-full">
+        <div className="absolute z-50 left-0 right-0 bg-white rounded-md shadow-lg border border-gray-100 overflow-hidden top-full">
           {/* Google Places */}
           {googlePlaces.length > 0 && (
             <div>
@@ -308,14 +325,7 @@ export function LiveSearchInput({
             </div>
           )}
           
-          {/* Search All Button */}
-          <div 
-            className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 flex items-center text-primary"
-            onClick={handleSearch}
-          >
-            <Search className="h-4 w-4 mr-2" />
-            <span className="text-sm">Search "{inputValue}" in all car boot sales</span>
-          </div>
+          {/* No longer need search in dropdown since we have inline button */}
 
           {/* Locations */}
           {suggestions.locations.length > 0 && (

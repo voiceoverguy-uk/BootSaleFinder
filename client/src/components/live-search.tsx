@@ -30,7 +30,7 @@ export function LiveSearch() {
       <div className="pt-2">
         <Slider
           min={1}
-          max={150}
+          max={50}
           step={1}
           value={[radius]}
           onValueChange={(values) => setRadius(values[0])}
@@ -38,7 +38,7 @@ export function LiveSearch() {
         <div className="flex justify-between text-xs text-gray-500 mt-1">
           <span>1 mile</span>
           <span>{radius} miles</span>
-          <span>150 miles</span>
+          <span>50 miles</span>
         </div>
       </div>
       
