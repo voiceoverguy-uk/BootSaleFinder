@@ -204,9 +204,21 @@ export function SearchResultsMap({
             
             map.fitBounds(bounds);
             
-            // Set zoom to show the full radius area
+            // Set zoom to show the full radius area based on search radius
             setTimeout(() => {
-              map.setZoom(11);
+              let zoomLevel;
+              if (searchRadius <= 1) {
+                zoomLevel = 14; // Close zoom for 1 mile
+              } else if (searchRadius <= 5) {
+                zoomLevel = 12; // Medium zoom for 5 miles
+              } else if (searchRadius <= 10) {
+                zoomLevel = 11; // Good zoom for 10 miles
+              } else if (searchRadius <= 25) {
+                zoomLevel = 9; // Wider zoom for 25 miles
+              } else {
+                zoomLevel = 8; // Very wide zoom for 50+ miles
+              }
+              map.setZoom(zoomLevel);
             }, 100);
             
             // Add markers for car boot sales
@@ -257,8 +269,20 @@ export function SearchResultsMap({
                 });
                 setRadiusCircle(circle);
 
-                // Set zoom to show the full radius area
-                map.setZoom(11);
+                // Set zoom to show the full radius area based on search radius
+                let zoomLevel;
+                if (searchRadius <= 1) {
+                  zoomLevel = 14; // Close zoom for 1 mile
+                } else if (searchRadius <= 5) {
+                  zoomLevel = 12; // Medium zoom for 5 miles
+                } else if (searchRadius <= 10) {
+                  zoomLevel = 11; // Good zoom for 10 miles
+                } else if (searchRadius <= 25) {
+                  zoomLevel = 9; // Wider zoom for 25 miles
+                } else {
+                  zoomLevel = 8; // Very wide zoom for 50+ miles
+                }
+                map.setZoom(zoomLevel);
 
                 // Add markers for car boot sales
                 addCarBootSaleMarkers(map, infoWin);
