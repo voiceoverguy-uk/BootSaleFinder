@@ -153,11 +153,11 @@ export function SearchResultsMap({
 
             // Add radius circle
             const circle = new window.google.maps.Circle({
-              strokeColor: '#1e40af',
-              strokeOpacity: 0.8,
-              strokeWeight: 2,
-              fillColor: '#1e40af',
-              fillOpacity: 0.1,
+              strokeColor: '#dc2626',
+              strokeOpacity: 0.9,
+              strokeWeight: 4,
+              fillColor: '#dc2626',
+              fillOpacity: 0.15,
               map,
               center: location,
               radius: searchRadius * 1609.344, // Convert miles to meters
@@ -226,11 +226,11 @@ export function SearchResultsMap({
 
                 // Add radius circle
                 const circle = new window.google.maps.Circle({
-                  strokeColor: '#1e40af',
-                  strokeOpacity: 0.8,
-                  strokeWeight: 2,
-                  fillColor: '#1e40af',
-                  fillOpacity: 0.1,
+                  strokeColor: '#dc2626',
+                  strokeOpacity: 0.9,
+                  strokeWeight: 4,
+                  fillColor: '#dc2626',
+                  fillOpacity: 0.15,
                   map,
                   center: location,
                   radius: searchRadius * 1609.344, // Convert miles to meters
