@@ -62,16 +62,6 @@ export default function SearchResults() {
                   dayOfWeek: searchDay,
                   date: searchDate
                 }} />
-                
-                {(searchLocation || searchDay || searchDate) && (
-                  <Button 
-                    variant="outline" 
-                    className="w-full mt-4"
-                    onClick={clearFilters}
-                  >
-                    Clear Filters
-                  </Button>
-                )}
               </CardContent>
             </Card>
           </div>
