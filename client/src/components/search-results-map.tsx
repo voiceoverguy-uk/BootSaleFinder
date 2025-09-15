@@ -184,6 +184,53 @@ export function SearchResultsMap({
         }
       });
 
+      // Create radius circle immediately after center marker
+      if (searchRadius && searchRadius > 0) {
+        console.log('Creating radius circle for', searchRadius, 'miles');
+        
+        // Clear previous radius circle if it exists
+        if (radiusCircleRef.current) {
+          radiusCircleRef.current.setMap(null);
+          radiusCircleRef.current = null;
+        }
+
+        // Add new radius circle
+        radiusCircleRef.current = new window.google.maps.Circle({
+          strokeColor: '#dc2626',
+          strokeOpacity: 0.9,
+          strokeWeight: 4,
+          fillColor: '#dc2626',
+          fillOpacity: 0.15,
+          map: mapInstanceRef.current,
+          center: location,
+          radius: searchRadius * 1609.344, // Convert miles to meters
+        });
+
+        // Use circle bounds for proper zoom fitting
+        const circleBounds = radiusCircleRef.current.getBounds();
+        if (circleBounds) {
+          // Fit the map to circle bounds with minimal padding
+          mapInstanceRef.current.fitBounds(circleBounds, {
+            padding: {
+              top: 20,
+              right: 20,
+              bottom: 20,
+              left: 20
+            }
+          });
+
+          // Ensure reasonable zoom limits
+          const listener = window.google.maps.event.addListenerOnce(mapInstanceRef.current, 'bounds_changed', () => {
+            const zoom = mapInstanceRef.current.getZoom();
+            if (zoom > 15) {
+              mapInstanceRef.current.setZoom(15); // Max zoom cap
+            } else if (zoom < 6) {
+              mapInstanceRef.current.setZoom(6);  // Min zoom cap
+            }
+          });
+        }
+      }
+
       setIsLoading(false);
     };
 
@@ -226,59 +273,6 @@ export function SearchResultsMap({
 
   }, [searchLocation]);
 
-  // Handle radius circle updates
-  useEffect(() => {
-    if (!mapInstanceRef.current || !centerMarkerRef.current || !searchRadius) {
-      return;
-    }
-
-    console.log('Updating radius circle for', searchRadius, 'miles');
-
-    // Clear previous radius circle if it exists
-    if (radiusCircleRef.current) {
-      radiusCircleRef.current.setMap(null);
-      radiusCircleRef.current = null;
-    }
-
-    const centerPosition = centerMarkerRef.current.getPosition();
-    
-    // Add new radius circle
-    radiusCircleRef.current = new window.google.maps.Circle({
-      strokeColor: '#dc2626',
-      strokeOpacity: 0.9,
-      strokeWeight: 4,
-      fillColor: '#dc2626',
-      fillOpacity: 0.15,
-      map: mapInstanceRef.current,
-      center: centerPosition,
-      radius: searchRadius * 1609.344, // Convert miles to meters
-    });
-
-    // Use circle bounds for proper zoom fitting instead of manual zoom bucketing
-    const circleBounds = radiusCircleRef.current.getBounds();
-    if (circleBounds) {
-      // Fit the map to circle bounds with minimal padding so circle fills the screen
-      mapInstanceRef.current.fitBounds(circleBounds, {
-        padding: {
-          top: 20,
-          right: 20,
-          bottom: 20,
-          left: 20
-        }
-      });
-
-      // Ensure reasonable zoom limits
-      const listener = window.google.maps.event.addListenerOnce(mapInstanceRef.current, 'bounds_changed', () => {
-        const zoom = mapInstanceRef.current.getZoom();
-        if (zoom > 15) {
-          mapInstanceRef.current.setZoom(15); // Max zoom cap
-        } else if (zoom < 6) {
-          mapInstanceRef.current.setZoom(6);  // Min zoom cap
-        }
-      });
-    }
-
-  }, [searchRadius]);
 
   // Handle marker updates
   useEffect(() => {
