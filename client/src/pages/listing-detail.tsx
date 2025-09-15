@@ -3,7 +3,7 @@ import { useRoute, Link } from "wouter";
 import { 
   Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
   Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle, Megaphone,
-  ChefHat, Table, Heart, Accessibility, Trash2, Shield, Baby, Glass, Toilet
+  ChefHat, Table, Heart, Accessibility, Trash2, Shield, Baby, Droplets, WashingMachine
 } from "lucide-react";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { ComprehensiveWeatherForecast } from "@/components/comprehensive-weather-forecast";
@@ -354,9 +354,9 @@ export default function ListingDetail() {
                 {(() => {
                   // Check if any facilities are available - all 10 facilities
                   const facilities = [
-                    { key: 'hasToilets', label: 'Toilets', icon: Toilet, color: 'text-blue-500' },
+                    { key: 'hasToilets', label: 'Toilets', icon: WashingMachine, color: 'text-blue-500' },
                     { key: 'hasHotFood', label: 'Hot Food', icon: ChefHat, color: 'text-orange-500' },
-                    { key: 'hasColdDrinks', label: 'Cold Drinks', icon: Glass, color: 'text-cyan-500' },
+                    { key: 'hasColdDrinks', label: 'Cold Drinks', icon: Droplets, color: 'text-cyan-500' },
                     { key: 'hasPicnicTables', label: 'Picnic Tables', icon: Table, color: 'text-green-500' },
                     { key: 'hasIndoorStalls', label: 'Indoor Stalls', icon: Building, color: 'text-purple-500' },
                     { key: 'petsAllowed', label: 'Dogs Allowed', icon: Dog, color: 'text-pink-500' },

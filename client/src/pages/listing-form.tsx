@@ -7,7 +7,7 @@ import {
   Loader2, 
   Info, 
   ChefHat, 
-  Glass, 
+  Droplets, 
   Table, 
   Building, 
   Dog, 
@@ -15,7 +15,7 @@ import {
   Trash2, 
   Shield, 
   Baby,
-  Toilet 
+  WashingMachine 
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -612,7 +612,7 @@ export default function ListingForm() {
                           />
                         </FormControl>
                         <div className="flex items-center space-x-2">
-                          <Glass className="h-5 w-5 text-cyan-500" />
+                          <Droplets className="h-5 w-5 text-cyan-500" />
                           <div className="space-y-1 leading-none">
                             <FormLabel className="text-sm font-medium">Cold Drinks</FormLabel>
                             <FormDescription className="text-xs">

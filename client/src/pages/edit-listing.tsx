@@ -7,7 +7,7 @@ import {
   Loader2, 
   Info, 
   ChefHat, 
-  Glass, 
+  Droplets, 
   Table, 
   Building, 
   Dog, 
@@ -15,7 +15,7 @@ import {
   Trash2, 
   Shield, 
   Baby,
-  Toilet 
+  WashingMachine 
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema, CarBootSale } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
