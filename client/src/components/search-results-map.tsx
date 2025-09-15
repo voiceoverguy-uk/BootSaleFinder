@@ -131,21 +131,7 @@ export function SearchResultsMap({
 
   // Handle search location updates - now also depends on mapLoaded to ensure proper timing
   useEffect(() => {
-    console.log('Search location effect triggered:', { 
-      mapLoaded,
-      mapInstance: !!mapInstanceRef.current, 
-      geocoder: !!geocoderRef.current, 
-      searchLocation,
-      searchRadius 
-    });
-    
     if (!mapLoaded || !mapInstanceRef.current || !geocoderRef.current || !searchLocation) {
-      console.log('Skipping geocode - missing requirements:', {
-        mapLoaded,
-        mapInstance: !!mapInstanceRef.current,
-        geocoder: !!geocoderRef.current,
-        hasSearchLocation: !!searchLocation
-      });
       setIsLoading(false);
       return;
     }
@@ -208,61 +194,20 @@ export function SearchResultsMap({
           radiusCircleRef.current = null;
         }
 
-        // Add new radius circle with maximum visibility - try multiple approaches
+        // Add radius circle with clean, professional appearance
         radiusCircleRef.current = new window.google.maps.Circle({
-          strokeColor: '#FF0000',  // Bright red - should be impossible to miss
-          strokeOpacity: 1.0,      // Fully opaque stroke
-          strokeWeight: 10,        // Very thick stroke
-          fillColor: '#FF0000',    // Red fill
-          fillOpacity: 0.3,        // More visible fill
+          strokeColor: '#dc2626',  // Red color that's proven to work
+          strokeOpacity: 0.8,      // Slightly transparent for professional look
+          strokeWeight: 3,         // Thinner, cleaner stroke
+          fillColor: '#dc2626',    // Matching fill color
+          fillOpacity: 0.1,        // Very light fill
           map: mapInstanceRef.current,
           center: location,
           radius: searchRadius * 1609.344, // Convert miles to meters
           clickable: false,        // Ensure it doesn't interfere with map
-          zIndex: 1000,           // High z-index to ensure visibility
         });
         
-        // Force the circle to be visible
-        radiusCircleRef.current.setVisible(true);
-        
-        // Add debugging markers at circle edge to help diagnose visibility
-        const debugMarkers = [];
-        const circleCenter = location;
-        const radiusInDegrees = (searchRadius * 1609.344) / 111320; // Rough conversion to degrees
-        
-        // Create 4 markers at north, south, east, west edges of circle
-        const edgePositions = [
-          { lat: circleCenter.lat() + radiusInDegrees, lng: circleCenter.lng() }, // North
-          { lat: circleCenter.lat() - radiusInDegrees, lng: circleCenter.lng() }, // South
-          { lat: circleCenter.lat(), lng: circleCenter.lng() + radiusInDegrees }, // East
-          { lat: circleCenter.lat(), lng: circleCenter.lng() - radiusInDegrees }, // West
-        ];
-        
-        edgePositions.forEach((pos, index) => {
-          const marker = new window.google.maps.Marker({
-            position: pos,
-            map: mapInstanceRef.current,
-            title: `Debug Marker ${index + 1} - Circle Edge`,
-            icon: {
-              url: 'data:image/svg+xml;base64,' + btoa(`
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00FF00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="8"/>
-                </svg>
-              `),
-              scaledSize: new window.google.maps.Size(20, 20),
-              anchor: new window.google.maps.Point(10, 10)
-            }
-          });
-          debugMarkers.push(marker);
-        });
-        
-        console.log('Radius circle created with:', {
-          center: { lat: location.lat(), lng: location.lng() },
-          radius: searchRadius * 1609.344,
-          radiusMiles: searchRadius,
-          debugMarkersCreated: debugMarkers.length,
-          circleVisible: radiusCircleRef.current.getVisible()
-        });
+        console.log('Radius circle created for', searchRadius, 'miles');
 
         // Ensure the entire circle is visible
         const circleBounds = radiusCircleRef.current.getBounds();
