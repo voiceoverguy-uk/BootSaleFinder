@@ -80,23 +80,41 @@ interface WeatherKitResponse {
 }
 
 export class WeatherKitService {
-  private config: WeatherKitConfig;
+  private config: WeatherKitConfig | null = null;
   private cachedToken: WeatherKitToken | null = null;
   private responseCache = new Map<string, { data: any; expiresAt: number }>();
+  private isConfigured: boolean = false;
+  private configError: string | null = null;
 
   constructor() {
-    this.config = {
-      teamId: process.env.WEATHERKIT_TEAM_ID!,
-      keyId: process.env.WEATHERKIT_KEY_ID!,
-      privateKey: this.loadPrivateKey(process.env.WEATHERKIT_PRIVATE_KEY!),
-      bundleId: "com.carbootsale.weather"
-    };
+    try {
+      this.config = {
+        teamId: process.env.WEATHERKIT_TEAM_ID!,
+        keyId: process.env.WEATHERKIT_KEY_ID!,
+        privateKey: this.loadPrivateKey(process.env.WEATHERKIT_PRIVATE_KEY!),
+        bundleId: "com.carbootsale.weather"
+      };
 
-    if (!this.config.teamId || !this.config.keyId || !this.config.privateKey) {
-      throw new Error("Missing required WeatherKit environment variables");
+      if (!this.config.teamId || !this.config.keyId || !this.config.privateKey) {
+        throw new Error("Missing required WeatherKit environment variables");
+      }
+
+      this.isConfigured = true;
+      console.log("WeatherKit service initialized successfully with ES256 private key");
+    } catch (error) {
+      this.isConfigured = false;
+      this.configError = error instanceof Error ? error.message : 'Unknown configuration error';
+      console.warn("WeatherKit service initialization failed:", this.configError);
+      console.warn("WeatherKit features will be disabled. Weather data will fall back to basic service.");
     }
+  }
 
-    console.log("WeatherKit service initialized successfully with ES256 private key");
+  isAvailable(): boolean {
+    return this.isConfigured && this.config !== null;
+  }
+
+  getConfigError(): string | null {
+    return this.configError;
   }
 
   private loadPrivateKey(privateKeyEnv: string): crypto.KeyObject {
@@ -202,6 +220,10 @@ export class WeatherKitService {
   }
 
   private generateJWT(): string {
+    if (!this.isConfigured || !this.config) {
+      throw new Error(`WeatherKit service not properly configured: ${this.configError}`);
+    }
+
     const now = Math.floor(Date.now() / 1000);
     const expirationTime = now + (20 * 60); // 20 minutes
 
@@ -257,6 +279,10 @@ export class WeatherKitService {
   }
 
   async fetchWeather(request: WeatherKitRequest): Promise<WeatherKitResponse> {
+    if (!this.isConfigured) {
+      throw new Error(`WeatherKit service not available: ${this.configError}`);
+    }
+
     const cacheKey = this.getCacheKey(request);
     const cached = this.getCachedResponse(cacheKey);
     if (cached) {

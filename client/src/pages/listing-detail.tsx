@@ -4,7 +4,7 @@ import {
   Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
   Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle
 } from "lucide-react";
-import { WeatherForecast } from "@/components/weather-forecast";
+import { ComprehensiveWeatherForecast } from "@/components/comprehensive-weather-forecast";
 import { GoogleMap } from "@/components/google-map";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -177,13 +177,14 @@ export default function ListingDetail() {
                   </a>
                 </div>
                 
-                {/* Weather Forecast - more compact version */}
+                {/* Comprehensive Weather Forecast */}
                 {sale.location && sale.dayOfWeek && (
-                  <div className="mb-4 bg-gradient-to-r from-blue-50 to-blue-100 p-3 rounded-lg">
-                    <h2 className="font-heading text-sm font-semibold mb-1">Event Day Weather</h2>
-                    <WeatherForecast
+                  <div className="mb-6">
+                    <ComprehensiveWeatherForecast
                       location={sale.location}
                       dayOfWeek={sale.dayOfWeek}
+                      latitude={sale.latitude}
+                      longitude={sale.longitude}
                     />
                   </div>
                 )}

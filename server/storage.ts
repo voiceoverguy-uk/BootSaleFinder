@@ -31,6 +31,11 @@ export interface IStorage {
   
   // Get car boot sales that need reminders
   getCarBootSalesNeedingReminders(): Promise<CarBootSale[]>;
+  
+  // Geocoding and coordinate operations
+  getCarBootSalesNeedingCoordinates(): Promise<CarBootSale[]>;
+  updateCarBootSaleCoordinates(id: number, latitude: number, longitude: number): Promise<CarBootSale | undefined>;
+  geocodeAndUpdateCarBootSale(id: number): Promise<CarBootSale | undefined>;
 }
 
 // In-memory storage implementation
@@ -407,6 +412,58 @@ export class MemStorage implements IStorage {
         
         return isTargetDay && needsReminder;
       });
+  }
+  
+  // Get car boot sales that need coordinates (missing latitude or longitude)
+  async getCarBootSalesNeedingCoordinates(): Promise<CarBootSale[]> {
+    return Array.from(this.carBootSales.values())
+      .filter(sale => sale.latitude === null || sale.longitude === null);
+  }
+  
+  // Update coordinates for a specific car boot sale
+  async updateCarBootSaleCoordinates(id: number, latitude: number, longitude: number): Promise<CarBootSale | undefined> {
+    const sale = this.carBootSales.get(id);
+    if (!sale) return undefined;
+    
+    const updatedSale = { 
+      ...sale, 
+      latitude, 
+      longitude,
+      updatedAt: new Date()
+    };
+    
+    this.carBootSales.set(id, updatedSale);
+    console.log(`Updated coordinates for sale ${id} (${sale.name}): ${latitude}, ${longitude}`);
+    return updatedSale;
+  }
+  
+  // Geocode and update a car boot sale's coordinates using the API
+  async geocodeAndUpdateCarBootSale(id: number): Promise<CarBootSale | undefined> {
+    const sale = this.carBootSales.get(id);
+    if (!sale) return undefined;
+    
+    try {
+      // Use the geocoding API endpoint we created
+      const geocodeUrl = `http://localhost:5000/api/geocode?location=${encodeURIComponent(sale.address || sale.location)}`;
+      const response = await fetch(geocodeUrl);
+      
+      if (!response.ok) {
+        console.error(`Geocoding failed for sale ${id} (${sale.name}): ${response.status}`);
+        return sale;
+      }
+      
+      const geocodeData = await response.json();
+      
+      if (geocodeData.latitude && geocodeData.longitude) {
+        return await this.updateCarBootSaleCoordinates(id, geocodeData.latitude, geocodeData.longitude);
+      } else {
+        console.warn(`No coordinates returned for sale ${id} (${sale.name})`);
+        return sale;
+      }
+    } catch (error) {
+      console.error(`Error geocoding sale ${id} (${sale.name}):`, error);
+      return sale;
+    }
   }
 }
 

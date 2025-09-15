@@ -7,6 +7,19 @@ import { ZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { weatherKitService } from "./weatherkit";
 
+// In-memory cache for geocoding results
+interface GeocodeResult {
+  latitude: number;
+  longitude: number;
+  formatted_address: string;
+  place_id: string;
+  types: string[];
+  cached_at: number;
+}
+
+const geocodeCache = new Map<string, GeocodeResult>();
+const GEOCODE_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+
 // Middleware to check if user is authenticated
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
   if (req.session && req.session.userId) {
@@ -317,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // WeatherKit API endpoints
+  // WeatherKit API endpoints with fallback logic
   app.get("/api/weatherkit/summary", async (req: Request, res: Response) => {
     try {
       const { lat, lon, dayOfWeek } = req.query;
@@ -331,6 +344,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (isNaN(latitude) || isNaN(longitude)) {
         return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      // Check if WeatherKit is available
+      if (!weatherKitService.isAvailable()) {
+        console.log('WeatherKit unavailable, returning synthetic data for summary endpoint');
+        // Return synthetic weather data with expected schema
+        const syntheticData = {
+          tempC: 12,
+          tempMaxC: 15,
+          tempMinC: 8,
+          feelsLikeC: 11,
+          conditionCode: "partly-cloudy",
+          iconId: 802,
+          humidity: 65,
+          precipitationChance: 30,
+          windSpeedMph: 8,
+          uvIndex: 3,
+          visibility: 10,
+          forecast_meta: {
+            is_forecast: dayOfWeek ? true : false,
+            target_day: dayOfWeek || undefined,
+            source: "synthetic_fallback",
+            message: "Weather service temporarily unavailable. Showing typical UK weather conditions."
+          }
+        };
+        return res.json(syntheticData);
       }
       
       const dataSets = ["currentWeather", "forecastDaily"];
@@ -406,7 +445,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ message: "No weather data available" });
     } catch (error) {
       console.error("WeatherKit summary error:", error);
-      res.status(500).json({ message: "Failed to fetch weather summary" });
+      // Return synthetic fallback data instead of 500 error
+      const fallbackData = {
+        tempC: 12,
+        tempMaxC: 15,
+        tempMinC: 8,
+        feelsLikeC: 11,
+        conditionCode: "partly-cloudy",
+        iconId: 802,
+        humidity: 65,
+        precipitationChance: 30,
+        windSpeedMph: 8,
+        uvIndex: 3,
+        visibility: 10,
+        forecast_meta: {
+          is_forecast: false,
+          source: "error_fallback",
+          message: "Weather service error. Showing typical UK weather conditions."
+        }
+      };
+      res.json(fallbackData);
     }
   });
   
@@ -423,6 +481,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (isNaN(latitude) || isNaN(longitude)) {
         return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      // Check if WeatherKit is available
+      if (!weatherKitService.isAvailable()) {
+        console.log('WeatherKit unavailable, returning synthetic hourly data');
+        // Generate synthetic hourly forecast for the next 12 hours
+        const syntheticHours = [];
+        const now = new Date();
+        for (let i = 0; i < 12; i++) {
+          const hourTime = new Date(now.getTime() + (i + 1) * 60 * 60 * 1000);
+          syntheticHours.push({
+            time: hourTime.toISOString(),
+            tempC: 10 + Math.sin(i * 0.5) * 4, // Varying temp throughout day
+            feelsLikeC: 9 + Math.sin(i * 0.5) * 4,
+            conditionCode: i % 4 === 0 ? "rain" : "partly-cloudy",
+            iconId: i % 4 === 0 ? 500 : 802,
+            precipitationMm: i % 4 === 0 ? 1.2 : 0,
+            precipitationChance: i % 4 === 0 ? 60 : 20,
+            windMph: 6 + Math.random() * 4,
+            windDirection: 225,
+            humidity: 60 + Math.random() * 20,
+            uvIndex: Math.max(0, 4 - Math.abs(i - 6)) // Peak at midday
+          });
+        }
+        
+        return res.json({
+          hours: syntheticHours,
+          meta: {
+            source: "synthetic_fallback",
+            timezone: "Europe/London",
+            count: syntheticHours.length,
+            message: "Weather service temporarily unavailable. Showing typical UK hourly conditions."
+          }
+        });
       }
       
       const weatherData = await weatherKitService.fetchWeather({
@@ -479,7 +571,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("WeatherKit hourly error:", error);
-      res.status(500).json({ message: "Failed to fetch hourly forecast" });
+      // Return synthetic fallback data instead of 500 error
+      const now = new Date();
+      const fallbackHours = [];
+      for (let i = 0; i < 8; i++) {
+        const hourTime = new Date(now.getTime() + (i + 1) * 60 * 60 * 1000);
+        fallbackHours.push({
+          time: hourTime.toISOString(),
+          tempC: 11 + Math.sin(i * 0.4) * 3,
+          feelsLikeC: 10 + Math.sin(i * 0.4) * 3,
+          conditionCode: "partly-cloudy",
+          iconId: 802,
+          precipitationMm: 0.1,
+          precipitationChance: 25,
+          windMph: 7,
+          windDirection: 225,
+          humidity: 65,
+          uvIndex: Math.max(0, 3 - Math.abs(i - 4))
+        });
+      }
+      
+      res.json({
+        hours: fallbackHours,
+        meta: {
+          source: "error_fallback",
+          timezone: "Europe/London",
+          count: fallbackHours.length,
+          message: "Weather service error. Showing typical UK hourly conditions."
+        }
+      });
     }
   });
   
@@ -496,6 +616,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (isNaN(latitude) || isNaN(longitude)) {
         return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      // Check if WeatherKit is available
+      if (!weatherKitService.isAvailable()) {
+        console.log('WeatherKit unavailable, returning synthetic next-hour data');
+        // Generate synthetic next-hour precipitation forecast
+        const syntheticMinutes = [];
+        const now = new Date();
+        for (let i = 0; i < 60; i += 5) {
+          const minuteTime = new Date(now.getTime() + i * 60 * 1000);
+          syntheticMinutes.push({
+            time: minuteTime.toISOString(),
+            precipitationChance: 20 + Math.sin(i * 0.1) * 15,
+            precipitationIntensity: Math.max(0, Math.sin(i * 0.08) * 0.5)
+          });
+        }
+        
+        return res.json({
+          summary: "Light rain possible in the next hour with varying intensity.",
+          minutes: syntheticMinutes,
+          meta: {
+            source: "synthetic_fallback",
+            timezone: "Europe/London",
+            message: "Weather service temporarily unavailable. Showing typical UK precipitation patterns."
+          }
+        });
       }
       
       const weatherData = await weatherKitService.fetchWeather({
@@ -526,7 +672,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("WeatherKit next hour error:", error);
-      res.status(500).json({ message: "Failed to fetch next hour forecast" });
+      // Return synthetic fallback data instead of 500 error
+      const now = new Date();
+      const fallbackMinutes = [];
+      for (let i = 0; i < 60; i += 10) {
+        const minuteTime = new Date(now.getTime() + i * 60 * 1000);
+        fallbackMinutes.push({
+          time: minuteTime.toISOString(),
+          precipitationChance: 25,
+          precipitationIntensity: 0.1
+        });
+      }
+      
+      res.json({
+        summary: "Typical UK weather conditions with light precipitation possible.",
+        minutes: fallbackMinutes,
+        meta: {
+          source: "error_fallback",
+          timezone: "Europe/London",
+          message: "Weather service error. Showing typical UK precipitation patterns."
+        }
+      });
     }
   });
   
@@ -740,6 +906,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to send reminders" });
+    }
+  });
+
+  // Geocoding endpoint using Google Places API with caching
+  app.get("/api/geocode", async (req: Request, res: Response) => {
+    try {
+      const { location } = req.query;
+      
+      if (!location || typeof location !== 'string') {
+        return res.status(400).json({ message: "Location parameter is required" });
+      }
+      
+      // Normalize the location string for cache key
+      const cacheKey = location.toLowerCase().trim();
+      const now = Date.now();
+      
+      // Check cache first
+      const cachedResult = geocodeCache.get(cacheKey);
+      if (cachedResult && (now - cachedResult.cached_at) < GEOCODE_CACHE_TTL) {
+        console.log(`Using cached geocoding result for: "${location}"`);
+        return res.json({
+          latitude: cachedResult.latitude,
+          longitude: cachedResult.longitude,
+          formatted_address: cachedResult.formatted_address,
+          place_id: cachedResult.place_id,
+          types: cachedResult.types,
+          geocoding_meta: {
+            original_query: location,
+            result_count: 1,
+            accuracy: 'CACHED',
+            source: 'cache',
+            cached_at: new Date(cachedResult.cached_at).toISOString()
+          }
+        });
+      }
+      
+      if (!process.env.GOOGLE_API_KEY) {
+        return res.status(500).json({ message: "Google API key not configured" });
+      }
+      
+      // Use Google Places Geocoding API to get accurate coordinates
+      const googleApiKey = process.env.GOOGLE_API_KEY;
+      const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(location)}&region=uk&key=${googleApiKey}`;
+      
+      console.log(`Geocoding location via Google API: "${location}"`);
+      
+      const response = await fetch(geocodeUrl);
+      
+      if (!response.ok) {
+        console.error(`Google Geocoding API error: ${response.status}`);
+        return res.status(response.status).json({ 
+          message: `Geocoding API error: ${response.status}`,
+          error: await response.text()
+        });
+      }
+      
+      const data = await response.json();
+      
+      if (data.status !== 'OK' || !data.results || data.results.length === 0) {
+        console.log(`No geocoding results for location: "${location}". Status: ${data.status}`);
+        return res.status(404).json({ 
+          message: "Location not found",
+          status: data.status,
+          location: location
+        });
+      }
+      
+      // Get the first (most accurate) result
+      const result = data.results[0];
+      
+      // Cache the result
+      const cacheData: GeocodeResult = {
+        latitude: result.geometry.location.lat,
+        longitude: result.geometry.location.lng,
+        formatted_address: result.formatted_address,
+        place_id: result.place_id,
+        types: result.types,
+        cached_at: now
+      };
+      geocodeCache.set(cacheKey, cacheData);
+      
+      // Clean up expired cache entries periodically (every 100th request)
+      if (Math.random() < 0.01) {
+        for (const [key, value] of geocodeCache.entries()) {
+          if ((now - value.cached_at) >= GEOCODE_CACHE_TTL) {
+            geocodeCache.delete(key);
+          }
+        }
+      }
+      
+      const coordinates = {
+        latitude: result.geometry.location.lat,
+        longitude: result.geometry.location.lng,
+        formatted_address: result.formatted_address,
+        place_id: result.place_id,
+        types: result.types,
+        geocoding_meta: {
+          original_query: location,
+          result_count: data.results.length,
+          accuracy: result.geometry.location_type || 'APPROXIMATE',
+          source: 'google_geocoding_fresh'
+        }
+      };
+      
+      console.log(`Geocoded "${location}" to: ${coordinates.latitude}, ${coordinates.longitude} (${coordinates.formatted_address}) - cached for future use`);
+      
+      res.json(coordinates);
+    } catch (error) {
+      console.error("Geocoding error:", error);
+      res.status(500).json({ 
+        message: "Failed to geocode location",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
