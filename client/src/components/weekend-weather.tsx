@@ -240,9 +240,9 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         <Thermometer className="h-4 w-4 mr-2" />
                         Saturday 6am - 12pm
                       </h4>
-                      <div className="bg-slate-600 rounded-lg p-4 text-white">
-                        <div className="text-xs text-slate-300 mb-4 flex items-center">
-                          <span className="h-2 w-2 rounded-full bg-slate-400 mr-2"></span>
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <div className="text-xs text-gray-600 mb-4 flex items-center font-medium">
+                          <span className="h-2 w-2 rounded-full bg-blue-500 mr-2"></span>
                           HOURLY FORECAST
                         </div>
                         <div className="grid grid-cols-7 gap-3">
@@ -263,11 +263,11 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                                 // Special sunrise slot
                                 return (
                                   <div key="sunrise" className="text-center">
-                                    <div className="text-sm font-medium mb-2">06:41</div>
+                                    <div className="text-sm font-medium mb-2 text-gray-700">06:41</div>
                                     <div className="flex justify-center mb-2">
-                                      <Sun className="h-5 w-5 text-yellow-400" />
+                                      <Sun className="h-5 w-5 text-yellow-500" />
                                     </div>
-                                    <div className="text-sm font-semibold">Sunrise</div>
+                                    <div className="text-sm font-semibold text-gray-900">Sunrise</div>
                                   </div>
                                 );
                               }
@@ -281,9 +281,9 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                               
                               return (
                                 <div key={`sat-${index}`} className="text-center" data-testid={`saturday-hour-${index}`}>
-                                  <div className="text-sm font-medium mb-2">{displayHour}</div>
+                                  <div className="text-sm font-medium mb-2 text-gray-700">{displayHour}</div>
                                   <div className="flex justify-center mb-2">{getWeatherIcon(weatherData.iconId)}</div>
-                                  <div className="text-sm font-semibold">{Math.round(weatherData.tempC)}°</div>
+                                  <div className="text-sm font-semibold text-gray-900">{Math.round(weatherData.tempC)}°</div>
                                 </div>
                               );
                             });
@@ -298,9 +298,9 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         <Thermometer className="h-4 w-4 mr-2" />
                         Sunday 6am - 12pm
                       </h4>
-                      <div className="bg-slate-600 rounded-lg p-4 text-white">
-                        <div className="text-xs text-slate-300 mb-4 flex items-center">
-                          <span className="h-2 w-2 rounded-full bg-slate-400 mr-2"></span>
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <div className="text-xs text-gray-600 mb-4 flex items-center font-medium">
+                          <span className="h-2 w-2 rounded-full bg-blue-500 mr-2"></span>
                           HOURLY FORECAST
                         </div>
                         <div className="grid grid-cols-7 gap-3">
@@ -321,11 +321,11 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                                 // Special sunrise slot
                                 return (
                                   <div key="sunrise" className="text-center">
-                                    <div className="text-sm font-medium mb-2">06:41</div>
+                                    <div className="text-sm font-medium mb-2 text-gray-700">06:41</div>
                                     <div className="flex justify-center mb-2">
-                                      <Sun className="h-5 w-5 text-yellow-400" />
+                                      <Sun className="h-5 w-5 text-yellow-500" />
                                     </div>
-                                    <div className="text-sm font-semibold">Sunrise</div>
+                                    <div className="text-sm font-semibold text-gray-900">Sunrise</div>
                                   </div>
                                 );
                               }
@@ -339,9 +339,9 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                               
                               return (
                                 <div key={`sun-${index}`} className="text-center" data-testid={`sunday-hour-${index}`}>
-                                  <div className="text-sm font-medium mb-2">{displayHour}</div>
+                                  <div className="text-sm font-medium mb-2 text-gray-700">{displayHour}</div>
                                   <div className="flex justify-center mb-2">{getWeatherIcon(weatherData.iconId)}</div>
-                                  <div className="text-sm font-semibold">{Math.round(weatherData.tempC)}°</div>
+                                  <div className="text-sm font-semibold text-gray-900">{Math.round(weatherData.tempC)}°</div>
                                 </div>
                               );
                             });
