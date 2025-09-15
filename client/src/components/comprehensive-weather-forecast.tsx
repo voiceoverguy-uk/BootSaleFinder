@@ -224,10 +224,6 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
       alerts.push({ type: 'info', message: 'Warm weather - bring sun protection and stay hydrated' });
     }
 
-    // Wind alerts
-    if (summary.windSpeedMph && summary.windSpeedMph > 20) {
-      alerts.push({ type: 'warning', message: 'Strong winds expected - secure loose items and consider wind protection' });
-    }
 
     // Precipitation alerts
     if (summary.precipitationChance && summary.precipitationChance > 60) {
@@ -352,12 +348,6 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
                 <span>{summary.precipitationChance}% rain</span>
               </div>
             )}
-            {summary.windSpeedMph && (
-              <div className="flex items-center gap-1">
-                <Wind className="h-4 w-4 text-gray-500" />
-                <span>{summary.windSpeedMph} mph</span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -433,7 +423,6 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
                         <div className="text-gray-600 text-xs">Feels {hour.feelsLikeC}°</div>
                         <div className="flex items-center gap-2 text-xs text-gray-500">
                           <span>{hour.precipitationChance}% rain</span>
-                          <span>{hour.windMph} mph</span>
                         </div>
                       </div>
                     </div>
@@ -449,7 +438,7 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
                       return (
                         <div>
                           <h4 className="font-medium mb-3">Detailed conditions for {formatTime(selectedTime)}</h4>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                             <div>
                               <span className="text-gray-600">Temperature:</span>
                               <div className="font-medium">{selectedHour.tempC}°C (feels {selectedHour.feelsLikeC}°)</div>
@@ -457,10 +446,6 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
                             <div>
                               <span className="text-gray-600">Precipitation:</span>
                               <div className="font-medium">{selectedHour.precipitationChance}% ({selectedHour.precipitationMm}mm)</div>
-                            </div>
-                            <div>
-                              <span className="text-gray-600">Wind:</span>
-                              <div className="font-medium">{selectedHour.windMph} mph ({selectedHour.windDirection}°)</div>
                             </div>
                             <div>
                               <span className="text-gray-600">Humidity:</span>
