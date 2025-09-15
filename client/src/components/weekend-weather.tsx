@@ -276,7 +276,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                           <span className="h-2 w-2 rounded-full bg-blue-500 mr-2"></span>
                           HOURLY FORECAST
                         </div>
-                        <div className="grid grid-cols-4 md:grid-cols-7 gap-2 md:gap-3 overflow-x-auto">
+                        <div className="grid grid-cols-4 md:grid-cols-8 gap-2 md:gap-3 overflow-x-auto">
                           {(() => {
                             // Get Saturday morning hours (6am-12pm)
                             const saturdayHours = hourlyWeather.hours.filter(hour => {
@@ -286,8 +286,8 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                               return dayOfWeek === 6 && hourOfDay >= 6 && hourOfDay <= 12;
                             });
                             
-                            // Create 7 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am
-                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11]; // 6.68 ≈ 6:41am
+                            // Create 8 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am, 12pm
+                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11, 12]; // 6.68 ≈ 6:41am
                             
                             return timeSlots.map((targetHour, index) => {
                               if (targetHour === 6.68) {
@@ -308,7 +308,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                                 || saturdayHours[Math.min(index, saturdayHours.length - 1)]
                                 || hourlyWeather.hours[0]; // fallback
                               
-                              const displayHour = String(Math.floor(targetHour)).padStart(2, '0');
+                              const displayHour = targetHour === 12 ? '12' : String(Math.floor(targetHour)).padStart(2, '0');
                               
                               return (
                                 <div key={`sat-${index}`} className="text-center min-w-0" data-testid={`saturday-hour-${index}`}>
@@ -334,7 +334,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                           <span className="h-2 w-2 rounded-full bg-blue-500 mr-2"></span>
                           HOURLY FORECAST
                         </div>
-                        <div className="grid grid-cols-4 md:grid-cols-7 gap-2 md:gap-3 overflow-x-auto">
+                        <div className="grid grid-cols-4 md:grid-cols-8 gap-2 md:gap-3 overflow-x-auto">
                           {(() => {
                             // Get Sunday morning hours (6am-12pm)
                             const sundayHours = hourlyWeather.hours.filter(hour => {
@@ -344,8 +344,8 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                               return dayOfWeek === 0 && hourOfDay >= 6 && hourOfDay <= 12;
                             });
                             
-                            // Create 7 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am
-                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11]; // 6.68 ≈ 6:41am
+                            // Create 8 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am, 12pm
+                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11, 12]; // 6.68 ≈ 6:41am
                             
                             return timeSlots.map((targetHour, index) => {
                               if (targetHour === 6.68) {
@@ -366,7 +366,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                                 || sundayHours[Math.min(index, sundayHours.length - 1)]
                                 || hourlyWeather.hours[0]; // fallback
                               
-                              const displayHour = String(Math.floor(targetHour)).padStart(2, '0');
+                              const displayHour = targetHour === 12 ? '12' : String(Math.floor(targetHour)).padStart(2, '0');
                               
                               return (
                                 <div key={`sun-${index}`} className="text-center min-w-0" data-testid={`sunday-hour-${index}`}>
