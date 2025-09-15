@@ -17,8 +17,19 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
+  // Email confirmation fields
+  emailConfirmed: boolean("email_confirmed").default(false).notNull(),
+  emailConfirmationToken: text("email_confirmation_token"),
+  emailConfirmationExpiry: timestamp("email_confirmation_expiry"),
+  // Premium subscription fields (existing)
   isPremium: boolean("is_premium").default(false),
   premiumUntil: timestamp("premium_until"),
+  // Stripe integration fields
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  subscriptionStatus: text("subscription_status"), // active, canceled, past_due, etc.
+  subscriptionRenewsAt: timestamp("subscription_renews_at"),
+  // Password reset fields
   resetToken: text("reset_token"),
   resetTokenExpiry: timestamp("reset_token_expiry"),
   lastLogin: timestamp("last_login"),
@@ -90,8 +101,19 @@ export const insertSessionSchema = createInsertSchema(sessions).omit({
 
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+  // Email confirmation fields - auto-generated
+  emailConfirmed: true,
+  emailConfirmationToken: true,
+  emailConfirmationExpiry: true,
+  // Premium subscription fields - auto-generated
   isPremium: true,
   premiumUntil: true,
+  // Stripe integration fields - auto-generated
+  stripeCustomerId: true,
+  stripeSubscriptionId: true,
+  subscriptionStatus: true,
+  subscriptionRenewsAt: true,
+  // Password reset fields - auto-generated
   resetToken: true,
   resetTokenExpiry: true,
   lastLogin: true,
