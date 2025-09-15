@@ -201,13 +201,14 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
           variant="ghost" 
           size="sm"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="ml-2 p-1 h-8 w-8"
+          className="ml-2 p-1 h-8 w-8 hover:bg-gray-200 transition-colors"
           data-testid="expand-weather-button"
+          title={isExpanded ? "Collapse weather details" : "Expand weather details"}
         >
           {isExpanded ? (
-            <ChevronUp className="h-4 w-4" />
+            <ChevronUp className="h-4 w-4 text-gray-600" />
           ) : (
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="h-4 w-4 text-gray-600" />
           )}
         </Button>
       </div>

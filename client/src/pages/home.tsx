@@ -34,14 +34,16 @@ export default function Home() {
                 Browse thousands of car boot sales across the United Kingdom.
               </p>
               
-              {/* Weekend Weather - positioned above search */}
-              {searchLocation && searchLocation.length > 2 && (
-                <CompactWeekendWeather location={searchLocation} />
-              )}
-              
               {/* Search Box */}
               <div className="bg-white rounded-xl shadow-xl p-6 text-left">
                 <LiveSearch onLocationChange={setSearchLocation} />
+                
+                {/* Weekend Weather - positioned under search */}
+                {searchLocation && searchLocation.length > 2 && (
+                  <div className="mt-4">
+                    <CompactWeekendWeather location={searchLocation} />
+                  </div>
+                )}
               </div>
             </div>
           </div>
