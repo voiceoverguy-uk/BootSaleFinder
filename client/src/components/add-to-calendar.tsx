@@ -9,7 +9,7 @@ import {
   CalendarEvent
 } from "@/lib/utils";
 import { CarBootSale } from "@shared/schema";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface AddToCalendarProps {
   sale: CarBootSale;
@@ -18,6 +18,17 @@ interface AddToCalendarProps {
 
 export function AddToCalendar({ sale, className = "" }: AddToCalendarProps) {
   const [downloadUrls, setDownloadUrls] = useState<{[key: string]: string}>({});
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(downloadUrls).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [downloadUrls]);
 
   // Create calendar event from sale data
   const calendarEvent: CalendarEvent = createCalendarEvent(
@@ -48,7 +59,7 @@ export function AddToCalendar({ sale, className = "" }: AddToCalendarProps) {
   const handleIcsDownload = (calendarType: 'apple' | 'outlook') => {
     try {
       // Check if we already have a URL for this type
-      if (downloadUrls[calendarType]) {
+      if (downloadUrls[calendarType] && downloadUrls[calendarType].startsWith('blob:')) {
         URL.revokeObjectURL(downloadUrls[calendarType]);
       }
 

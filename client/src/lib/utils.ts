@@ -13,7 +13,7 @@ export function capitalizeFirstLetter(string: string): string {
 // Format date to display in a readable format
 export function formatDate(dateString: string): string {
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-UK', {
+  return date.toLocaleDateString('en-GB', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
