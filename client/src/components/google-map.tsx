@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 interface GoogleMapProps {
   address?: string;
   what3words?: string | null;
+  latitude?: number;
+  longitude?: number;
   className?: string;
   height?: string;
 }
@@ -16,15 +18,14 @@ declare global {
   }
 }
 
-export function GoogleMap({ address, what3words, className = '', height = '300px' }: GoogleMapProps) {
+export function GoogleMap({ address, what3words, latitude, longitude, className = '', height = '300px' }: GoogleMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [mapInstance, setMapInstance] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Helper to determine if we have location data
-  const hasLocationData = !!address || !!(what3words && what3words.length > 0);
+  const hasLocationData = (latitude && longitude) || !!address || !!(what3words && what3words.length > 0);
 
   // Load Google Maps API
   useEffect(() => {
@@ -91,12 +92,24 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
       fullscreenControl: true,
     });
 
-    setMapInstance(map);
-
-    // If we have an address, geocode it
-    if (address) {
-      console.log('Attempting to geocode address:', address);
+    // If we have coordinates, use them directly
+    if (latitude && longitude) {
+      const position = { lat: latitude, lng: longitude };
       
+      map.setCenter(position);
+      
+      new window.google.maps.Marker({
+        map,
+        position,
+        animation: window.google.maps.Animation.DROP,
+      });
+      
+      setIsLoading(false);
+      return;
+    }
+
+    // Otherwise, if we have an address, geocode it
+    if (address) {
       try {
         const geocoder = new window.google.maps.Geocoder();
         
@@ -107,14 +120,9 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
           searchAddress = `${searchAddress}, UK`;
         }
         
-        console.log('Using geocoder with address:', searchAddress);
-        
         geocoder.geocode({ address: searchAddress }, (results: any, status: any) => {
-          console.log('Geocoder response:', status, results && results.length ? 'with results' : 'no results');
-          
           if (status === 'OK' && results && results.length > 0) {
             const location = results[0].geometry.location;
-            console.log('Found location:', location.lat(), location.lng());
             
             map.setCenter(location);
             
@@ -123,17 +131,16 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
               position: location,
               animation: window.google.maps.Animation.DROP,
             });
-          } else {
-            console.error('Geocoding failed:', status);
             
+            // Success - stop loading
+            setIsLoading(false);
+          } else {
             // Try a more generic geocoding with just the city/town name
             const simplifiedAddress = address.split(',')[0];
-            console.log('Trying simplified address:', simplifiedAddress);
             
             geocoder.geocode({ address: `${simplifiedAddress}, UK` }, (simpleResults: any, simpleStatus: any) => {
               if (simpleStatus === 'OK' && simpleResults && simpleResults.length > 0) {
                 const location = simpleResults[0].geometry.location;
-                console.log('Found location with simplified address:', location.lat(), location.lng());
                 
                 map.setCenter(location);
                 
@@ -143,7 +150,6 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
                   animation: window.google.maps.Animation.DROP,
                 });
               } else {
-                console.error('Simplified geocoding failed:', simpleStatus);
                 if (what3words && what3words.length > 0) {
                   // We have a fallback to What3Words
                   setMapError('Could not find exact location on Google Maps. Try the What3Words link below.');
@@ -169,7 +175,7 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
       }
       setIsLoading(false);
     }
-  }, [mapLoaded, address, what3words, hasLocationData]);
+  }, [mapLoaded, address, what3words, latitude, longitude, hasLocationData]);
 
   // Show loading state
   if (isLoading && hasLocationData) {
@@ -194,7 +200,6 @@ export function GoogleMap({ address, what3words, className = '', height = '300px
     if (isLoading && hasLocationData) {
       const timeoutId = setTimeout(() => {
         if (isLoading) {
-          console.log('Map loading timeout reached');
           setMapError('Map is taking longer than expected to load. Please try refreshing the page.');
           setIsLoading(false);
         }

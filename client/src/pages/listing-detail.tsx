@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { CarBootSale } from "@shared/schema";
 import Layout from "@/components/layout";
-import { capitalizeFirstLetter } from "@/lib/utils";
+import { capitalizeFirstLetter, getWeekendStatus } from "@/lib/utils";
 
 export default function ListingDetail() {
   // Get the sale ID from the URL
@@ -88,6 +88,23 @@ export default function ListingDetail() {
                         Premium
                       </Badge>
                     )}
+                    {(() => {
+                      const weekendStatus = getWeekendStatus(sale.dayOfWeek);
+                      if (weekendStatus.status === 'happening-this-weekend') {
+                        return (
+                          <Badge className="bg-green-600 text-white text-sm px-3 py-1 font-medium" data-testid="badge-weekend-status">
+                            {weekendStatus.emoji} {weekendStatus.message}
+                          </Badge>
+                        );
+                      } else if (weekendStatus.status === 'next-weekend') {
+                        return (
+                          <Badge className="bg-gray-500 text-white text-sm px-3 py-1" data-testid="badge-weekend-status">
+                            {weekendStatus.emoji} {weekendStatus.message}
+                          </Badge>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                 </div>
                 
@@ -99,6 +116,9 @@ export default function ListingDetail() {
                     <div className="rounded-lg border border-gray-100 shadow-sm overflow-hidden h-[240px] relative">
                       <GoogleMap 
                         address={sale.address ? `${sale.address}, ${sale.location}, UK` : `${sale.location}, UK`}
+                        latitude={sale.latitude ?? undefined}
+                        longitude={sale.longitude ?? undefined}
+                        what3words={sale.what3words}
                         className="w-full h-full"
                       />
                       
