@@ -299,7 +299,6 @@ export function SearchResultsMap({
       return;
     }
 
-    const newMarkers: any[] = [];
     let processedCount = 0;
     const totalResults = results.length;
 
@@ -367,15 +366,15 @@ export function SearchResultsMap({
             infoWindowRef.current.open(mapInstanceRef.current, marker);
           });
 
-          newMarkers.push(marker);
+          // Store the marker immediately after creation
+          markersRef.current.push(marker);
+          
+          console.log(`Created marker ${markersRef.current.length} for ${sale.name} at`, location.lat(), location.lng());
         } else {
           console.warn(`Failed to geocode ${sale.name} at ${sale.address}:`, status);
         }
       });
     });
-
-    // Store the new markers
-    markersRef.current = newMarkers;
 
   }, [results]);
 
