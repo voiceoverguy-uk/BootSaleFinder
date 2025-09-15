@@ -57,17 +57,18 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-50">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <div className="flex items-center">
               <Link href="/">
                 <div className="flex items-center cursor-pointer">
-                  <Calendar className="h-6 w-6 text-primary mr-2" />
-                  <span className="font-heading text-xl font-bold bg-gradient-to-r from-primary to-blue-600 text-transparent bg-clip-text">
-                    CarBootSale.com
-                  </span>
+                  <img 
+                    src="/assets/Carboot_Logo2_1757949652261.png" 
+                    alt="CarBootSale.com" 
+                    className="h-12 w-auto"
+                  />
                 </div>
               </Link>
             </div>
@@ -76,17 +77,17 @@ export default function Layout({ children }: LayoutProps) {
             {!isMobile && (
               <nav className="hidden md:flex items-center space-x-4">
                 <Link href="/">
-                  <div className="text-gray-600 hover:text-primary px-3 py-2 rounded-md text-sm font-medium cursor-pointer">
+                  <div className="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-bold cursor-pointer">
                     Home
                   </div>
                 </Link>
                 <Link href="/search">
-                  <div className="text-gray-600 hover:text-primary px-3 py-2 rounded-md text-sm font-medium cursor-pointer">
+                  <div className="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-bold cursor-pointer">
                     Car Boot Sales Near Me
                   </div>
                 </Link>
                 <Link href="/list-sale">
-                  <div className="text-gray-600 hover:text-primary px-3 py-2 rounded-md text-sm font-medium cursor-pointer">
+                  <div className="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-bold cursor-pointer">
                     List Your Car Boot Sale
                   </div>
                 </Link>
@@ -153,11 +154,11 @@ export default function Layout({ children }: LayoutProps) {
 
         {/* Mobile Navigation Menu */}
         {isMobile && isMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-200">
+          <div className="md:hidden bg-white/80 backdrop-blur-sm border-t border-gray-200">
             <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
               <Link href="/">
                 <div 
-                  className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                  className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <Home className="inline-block mr-2 h-5 w-5" />
@@ -166,7 +167,7 @@ export default function Layout({ children }: LayoutProps) {
               </Link>
               <Link href="/search">
                 <div 
-                  className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                  className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <Search className="inline-block mr-2 h-5 w-5" />
@@ -175,7 +176,7 @@ export default function Layout({ children }: LayoutProps) {
               </Link>
               <Link href="/list-sale">
                 <div 
-                  className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                  className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <PlusCircle className="inline-block mr-2 h-5 w-5" />
@@ -188,7 +189,7 @@ export default function Layout({ children }: LayoutProps) {
                 <>
                   <Link href="/dashboard">
                     <div 
-                      className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                      className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <UserCircle className="inline-block mr-2 h-5 w-5" />
@@ -196,7 +197,7 @@ export default function Layout({ children }: LayoutProps) {
                     </div>
                   </Link>
                   <div 
-                    className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                    className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                     onClick={() => {
                       handleLogout();
                       setIsMenuOpen(false);
@@ -210,7 +211,7 @@ export default function Layout({ children }: LayoutProps) {
                 <>
                   <Link href="/login">
                     <div 
-                      className="text-gray-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                      className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <LogIn className="inline-block mr-2 h-5 w-5" />
@@ -219,7 +220,7 @@ export default function Layout({ children }: LayoutProps) {
                   </Link>
                   <Link href="/register">
                     <div 
-                      className="text-primary hover:bg-primary/10 block px-3 py-2 rounded-md text-base font-medium cursor-pointer"
+                      className="text-primary hover:bg-primary/10 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <User className="inline-block mr-2 h-5 w-5" />
