@@ -51,6 +51,43 @@ interface HourlyResponse {
   };
 }
 
+// Helper function to get the next Saturday and Sunday dates
+function getUpcomingWeekendDates() {
+  const today = new Date();
+  const currentDay = today.getDay(); // 0 = Sunday, 6 = Saturday
+  
+  // Calculate days until next Saturday
+  const daysUntilSaturday = currentDay === 6 ? 0 : (6 - currentDay);
+  const nextSaturday = new Date(today);
+  nextSaturday.setDate(today.getDate() + daysUntilSaturday);
+  
+  // Sunday is the day after Saturday
+  const nextSunday = new Date(nextSaturday);
+  nextSunday.setDate(nextSaturday.getDate() + 1);
+  
+  return { saturday: nextSaturday, sunday: nextSunday };
+}
+
+// Helper function to format date as "20th Oct 25"
+function formatDate(date: Date): string {
+  const day = date.getDate();
+  const month = date.toLocaleDateString('en-GB', { month: 'short' });
+  const year = date.getFullYear().toString().slice(-2);
+  
+  // Add ordinal suffix
+  const ordinal = (day: number) => {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  };
+  
+  return `${day}${ordinal(day)} ${month} ${year}`;
+}
+
 // Helper function to get coordinates from location name using Google Places
 async function getCoordinatesFromLocation(location: string): Promise<{ lat: number; lon: number } | null> {
   try {
@@ -232,7 +269,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                     <div>
                       <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
                         <Thermometer className="h-4 w-4 mr-2" />
-                        Saturday 6am - 12pm
+                        Saturday {formatDate(getUpcomingWeekendDates().saturday)} - 6am - 12pm
                       </h4>
                       <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                         <div className="text-xs text-gray-600 mb-4 flex items-center font-medium">
@@ -290,7 +327,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                     <div>
                       <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
                         <Thermometer className="h-4 w-4 mr-2" />
-                        Sunday 6am - 12pm
+                        Sunday {formatDate(getUpcomingWeekendDates().sunday)} - 6am - 12pm
                       </h4>
                       <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                         <div className="text-xs text-gray-600 mb-4 flex items-center font-medium">
