@@ -814,86 +814,31 @@ export default function ListingForm() {
                   />
                 </div>
                 
-                <h2 className="font-heading text-xl font-semibold text-gray-900 mt-8">
-                  Premium Features
-                </h2>
-                <div className="p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-lg border border-amber-100 mt-4">
+                <div className="mt-6">
                   <FormField
                     control={form.control}
-                    name="isPremium"
+                    name="images"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormItem>
+                        <FormLabel>Photos (up to 10)</FormLabel>
                         <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(checked) => {
-                              field.onChange(checked);
-                              setIsPremium(!!checked);
+                          <ImageUpload
+                            maxImages={10}
+                            freeImages={10}
+                            isPremium={true}
+                            initialImages={field.value}
+                            onImagesChange={(images) => {
+                              field.onChange(images);
                             }}
                           />
                         </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="font-medium">
-                            Premium Listing <span className="text-amber-600 ml-1">£4.99</span>
-                          </FormLabel>
-                          <FormDescription>
-                            Get featured placement, upload up to 10 photos, and more visibility
-                          </FormDescription>
-                          <div className="mt-2 text-xs text-gray-500 grid grid-cols-2 gap-2">
-                            <div>
-                              <p className="font-semibold">Free listing includes:</p>
-                              <ul className="mt-1 space-y-1">
-                                <li>• Up to 2 images only</li>
-                                <li>• Limited to one listing per week</li>
-                                <li>• Standard placement in search</li>
-                              </ul>
-                            </div>
-                            <div>
-                              <p className="font-semibold">Premium listing includes:</p>
-                              <ul className="mt-1 space-y-1">
-                                <li>• Up to 10 images</li>
-                                <li>• Featured placement in search</li>
-                                <li>• Unlimited listings</li>
-                                <li>• Priority support</li>
-                              </ul>
-                            </div>
-                          </div>
-                        </div>
+                        <FormDescription>
+                          Photos help attract more buyers to your sale.
+                        </FormDescription>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
-                  
-                  <div className="mt-4 pl-7">
-                    <FormField
-                      control={form.control}
-                      name="images"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Photos {isPremium ? '(up to 10)' : '(up to 2)'}</FormLabel>
-                          <FormControl>
-                            <ImageUpload
-                              maxImages={10}
-                              freeImages={2}
-                              isPremium={isPremium}
-                              initialImages={field.value}
-                              onImagesChange={(images) => {
-                                field.onChange(images);
-                              }}
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            Photos help attract more buyers to your sale.
-                            {!isPremium && (
-                              <span className="block mt-1 text-amber-600 font-medium">
-                                Free accounts are limited to 2 photos only.
-                              </span>
-                            )}
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
                 </div>
                 
                 <div className="mt-6">
