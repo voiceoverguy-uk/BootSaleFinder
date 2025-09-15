@@ -23,13 +23,7 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative text-white">
         <div 
-          className="relative text-white h-[800px] flex items-center justify-center"
-          style={{
-            backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/assets/car-boot-homepage-hero-artem-balashevsky_1757955856020.jpg')",
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat'
-          }}
+          className="relative text-white h-[800px] flex items-center justify-center uk-map-background"
         >
           <div className="container mx-auto px-4 relative z-10" style={{ paddingTop: searchLocation && searchLocation.length > 2 ? '180px' : '80px', paddingBottom: '192px' }}>
             <div className="max-w-3xl mx-auto text-center">
@@ -222,55 +216,54 @@ export default function Home() {
       </section>
 
       {/* Upgrade Callout */}
-      <section className="py-24 md:py-32 bg-gray-50">
+      <section className="py-24 md:py-32 bg-gray-900 text-white">
         <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-            <div className="grid md:grid-cols-2">
-              <div className="p-10 md:p-12 flex flex-col justify-center">
-                <div className="mb-6">
-                  <img 
-                    src="/assets/carboot_logo_1757958940945.png" 
-                    alt="Car Boot Sale Logo" 
-                    className="h-20 w-auto"
-                  />
-                </div>
-                <p className="text-gray-600 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 text-transparent bg-clip-text">Grow your car boot sale!</h2>
+              <p className="text-gray-300 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
               
-                <div className="space-y-5 mb-8">
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">List unlimited car boot sales each week</span>
+              <ul className="space-y-5 mb-10">
+                <li className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
                   </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">Add high-quality photos to each listing</span>
+                  <span className="text-lg">List unlimited car boot sales each week</span>
+                </li>
+                <li className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
                   </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">Weather for the Car Boot Sale the week before</span>
+                  <span className="text-lg">Add high-quality photos to each listing</span>
+                </li>
+                <li className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
                   </div>
-                </div>
-                  
-                <Link href="/signup">
-                  <Button className="w-full py-6 bg-primary hover:bg-primary/90 text-lg rounded-xl font-medium">
-                    Create your a Premium Quality listing
-                  </Button>
-                </Link>
-              </div>
+                  <span className="text-lg">Weather for the Car Boot Sale the week before</span>
+                </li>
+              </ul>
               
-              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url('https://images.unsplash.com/photo-1562280963-8a5475740a10?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600&q=90')" }}></div>
+              <Link href="/signup">
+                <Button className="text-lg bg-white hover:bg-gray-100 text-gray-900 font-medium px-8 py-6 rounded-xl transition-colors shadow-lg">
+                  Create your a Premium Quality listing
+                </Button>
+              </Link>
+            </div>
+            
+            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group">
+              <div className="absolute inset-0 bg-primary/10 group-hover:bg-primary/0 transition-colors z-10"></div>
+              <img 
+                src="https://images.unsplash.com/photo-1562280963-8a5475740a10?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600&q=90" 
+                alt="Successful car boot sale with many visitors" 
+                className="w-full h-auto group-hover:scale-105 transition-transform duration-500 ease-in-out" 
+              />
             </div>
           </div>
         </div>
