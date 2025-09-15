@@ -299,7 +299,10 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
               <div className="mt-4" data-testid="morning-hours">
                 <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
                   <Thermometer className="h-4 w-4 mr-2" />
-                  Next 7 Hours
+                  <div>
+                    <div>Saturday and Sunday</div>
+                    <div>6am - 12pm</div>
+                  </div>
                 </h4>
                 {hourlyLoading ? (
                   <div className="flex items-center justify-center py-4">
