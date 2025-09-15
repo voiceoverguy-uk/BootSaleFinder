@@ -68,11 +68,11 @@ function getUpcomingWeekendDates() {
   return { saturday: nextSaturday, sunday: nextSunday };
 }
 
-// Helper function to format date as "20th Oct 25"
+// Helper function to format date as "20th Oct 2025"
 function formatDate(date: Date): string {
   const day = date.getDate();
   const month = date.toLocaleDateString('en-GB', { month: 'short' });
-  const year = date.getFullYear().toString().slice(-2);
+  const year = date.getFullYear().toString();
   
   // Add ordinal suffix
   const ordinal = (day: number) => {
