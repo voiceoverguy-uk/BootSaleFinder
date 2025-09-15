@@ -16,7 +16,8 @@ import {
   Trash2, 
   Shield, 
   Baby,
-  WashingMachine 
+  WashingMachine,
+  Calendar
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema, CarBootSale } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -61,6 +62,8 @@ export default function EditListing() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedDays, setSelectedDays] = useState<('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]>([]);
+  const [descriptionWordCount, setDescriptionWordCount] = useState(0);
   
   // Fetch the listing data
   const { data: listing } = useQuery<CarBootSale>({
@@ -81,7 +84,8 @@ export default function EditListing() {
       name: "",
       location: "",
       address: "",
-      dayOfWeek: "sunday",
+      description: "",
+      daysOfWeek: [],
       startTime: "06:00",
       endTime: "14:00",
       carPrice: 10,
@@ -126,12 +130,24 @@ export default function EditListing() {
         });
       }
       
+      // Set selected days from listing data
+      if (listing.daysOfWeek) {
+        setSelectedDays(listing.daysOfWeek as ('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]);
+      }
+      
+      // Set description word count
+      if (listing.description) {
+        const words = listing.description.trim().split(/\s+/).filter(word => word.length > 0);
+        setDescriptionWordCount(words.length);
+      }
+      
       // Reset the form with the listing data
       form.reset({
         name: listing.name,
         location: listing.location,
         address: listing.address || "",
-        dayOfWeek: listing.dayOfWeek,
+        description: listing.description || "",
+        daysOfWeek: (listing.daysOfWeek as ('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]) || [],
         startTime: listing.startTime,
         endTime: listing.endTime,
         carPrice: listing.carPrice,
@@ -224,6 +240,23 @@ export default function EditListing() {
     mutation.mutate(formData);
   };
   
+  // Handle day selection
+  const handleDayToggle = (day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday') => {
+    const newDays = selectedDays.includes(day)
+      ? selectedDays.filter(d => d !== day)
+      : [...selectedDays, day];
+    
+    setSelectedDays(newDays);
+    form.setValue("daysOfWeek", newDays);
+  };
+
+  // Handle description change and word count
+  const handleDescriptionChange = (value: string) => {
+    const words = value.trim().split(/\s+/).filter(word => word.length > 0);
+    setDescriptionWordCount(words.length);
+    return value;
+  };
+
   // Update freeParking state for UI control
   const handleFreeParkingChange = (checked: boolean) => {
     setFreeParking(checked);
@@ -325,6 +358,35 @@ export default function EditListing() {
 
                   <FormField
                     control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            {...field}
+                            placeholder="Describe your car boot sale, what people can expect to find..."
+                            className="min-h-[100px]"
+                            maxLength={1000}
+                            onChange={(e) => {
+                              const value = handleDescriptionChange(e.target.value);
+                              field.onChange(value);
+                            }}
+                          />
+                        </FormControl>
+                        <FormDescription className="flex justify-between items-center">
+                          <span>Tell visitors what makes your car boot sale special</span>
+                          <span className={`text-sm ${descriptionWordCount > 100 ? 'text-red-500' : 'text-gray-500'}`}>
+                            {descriptionWordCount}/100 words
+                          </span>
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="what3words"
                     render={({ field }) => (
                       <FormItem>
@@ -346,36 +408,52 @@ export default function EditListing() {
                   />
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="dayOfWeek"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Day of Week</FormLabel>
-                        <Select 
-                          onValueChange={field.onChange} 
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a day" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="monday">Monday</SelectItem>
-                            <SelectItem value="tuesday">Tuesday</SelectItem>
-                            <SelectItem value="wednesday">Wednesday</SelectItem>
-                            <SelectItem value="thursday">Thursday</SelectItem>
-                            <SelectItem value="friday">Friday</SelectItem>
-                            <SelectItem value="saturday">Saturday</SelectItem>
-                            <SelectItem value="sunday">Sunday</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="daysOfWeek"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        Days of the Week
+                      </FormLabel>
+                      <FormControl>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                          {[
+                            { value: 'monday', label: 'Monday' },
+                            { value: 'tuesday', label: 'Tuesday' },
+                            { value: 'wednesday', label: 'Wednesday' },
+                            { value: 'thursday', label: 'Thursday' },
+                            { value: 'friday', label: 'Friday' },
+                            { value: 'saturday', label: 'Saturday' },
+                            { value: 'sunday', label: 'Sunday' }
+                          ].map((day) => (
+                            <div key={day.value} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`day-${day.value}`}
+                                checked={selectedDays.includes(day.value as 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')}
+                                onCheckedChange={() => handleDayToggle(day.value as 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')}
+                                data-testid={`checkbox-${day.value}`}
+                              />
+                              <label
+                                htmlFor={`day-${day.value}`}
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                              >
+                                {day.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        Select all days when your car boot sale runs
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   
                   <FormField
                     control={form.control}

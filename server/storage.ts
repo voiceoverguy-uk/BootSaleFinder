@@ -173,7 +173,10 @@ export class MemStorage implements IStorage {
         name: loc.name,
         location: loc.location,
         address: loc.address,
-        dayOfWeek: loc.day,
+        description: i % 2 === 0 
+          ? "Great weekly car boot sale with plenty of stalls selling everything from antiques to household goods. Perfect for treasure hunters and families looking for bargains."
+          : "Popular community car boot sale featuring a wide variety of stalls. Come early for the best selection of items at unbeatable prices.",
+        daysOfWeek: [loc.day as 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'],
         startTime: i % 2 === 0 ? "6:00" : "7:00",
         endTime: i % 2 === 0 ? "13:00" : "14:00",
         carPrice: 8 + i, // Random prices based on index
@@ -270,7 +273,8 @@ export class MemStorage implements IStorage {
       name: sale.name,
       location: sale.location,
       address: sale.address,
-      dayOfWeek: sale.dayOfWeek,
+      description: sale.description,
+      daysOfWeek: sale.daysOfWeek,
       startTime: sale.startTime,
       endTime: sale.endTime,
       carPrice: sale.carPrice,
@@ -393,7 +397,7 @@ export class MemStorage implements IStorage {
     // Filter by day of week if provided
     if (dayOfWeek && dayOfWeek !== "any") {
       results = results.filter(sale => 
-        sale.dayOfWeek.toLowerCase() === dayOfWeek.toLowerCase()
+        sale.daysOfWeek.some(day => day.toLowerCase() === dayOfWeek.toLowerCase())
       );
     }
     
@@ -401,7 +405,7 @@ export class MemStorage implements IStorage {
     if (date) {
       const dayOfWeek = new Date(date).toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
       results = results.filter(sale => 
-        sale.dayOfWeek.toLowerCase() === dayOfWeek
+        sale.daysOfWeek.some(day => day.toLowerCase() === dayOfWeek)
       );
     }
     
@@ -443,7 +447,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.carBootSales.values())
       .filter(sale => {
         // Check if this sale runs on the target day and hasn't had a reminder recently
-        const isTargetDay = sale.dayOfWeek.toLowerCase() === targetDayOfWeek;
+        const isTargetDay = sale.daysOfWeek.some(day => day.toLowerCase() === targetDayOfWeek);
         const needsReminder = !sale.lastReminder || 
           ((now.getTime() - sale.lastReminder.getTime()) > (7 * 24 * 60 * 60 * 1000)); // More than a week since last reminder
         

@@ -41,7 +41,8 @@ export const carBootSales = pgTable("car_boot_sales", {
   name: text("name").notNull(),
   location: text("location").notNull(),
   address: text("address").notNull(),
-  dayOfWeek: text("day_of_week").notNull(),
+  description: text("description").notNull(),
+  daysOfWeek: text("days_of_week").array().notNull(),
   startTime: text("start_time").notNull(),
   endTime: text("end_time").notNull(),
   carPrice: doublePrecision("car_price").notNull(),
@@ -137,6 +138,19 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
+  // Description field validation for free tier
+  description: z.string()
+    .min(1, "Description is required")
+    .refine((val) => {
+      const wordCount = val.trim().split(/\s+/).filter(word => word.length > 0).length;
+      return wordCount <= 100;
+    }, {
+      message: "Description must be 100 words or less for free accounts"
+    }),
+  // Days of week validation - require at least one day
+  daysOfWeek: z.array(z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']))
+    .min(1, "Please select at least one day of the week")
+    .max(7, "Maximum 7 days per week"),
   // Make the additional fields optional with defaults
   hasCatering: z.boolean().default(false).optional(),
   petsAllowed: z.boolean().default(false).optional(),

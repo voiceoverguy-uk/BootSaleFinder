@@ -19,7 +19,8 @@ import {
   LogIn,
   Upload,
   X,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Calendar
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -58,6 +59,8 @@ export default function ListingForm() {
   const [freeParking, setFreeParking] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedDays, setSelectedDays] = useState<('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]>([]);
+  const [descriptionWordCount, setDescriptionWordCount] = useState(0);
   
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -84,7 +87,8 @@ export default function ListingForm() {
       name: "",
       location: "",
       address: "",
-      dayOfWeek: "sunday",
+      description: "",
+      daysOfWeek: [],
       startTime: "06:00",
       endTime: "14:00",
       carPrice: 10,
@@ -179,12 +183,12 @@ export default function ListingForm() {
 
     // File validation
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       toast({
         title: "Invalid File Type",
-        description: "Please upload a JPEG, PNG, GIF or WebP image.",
+        description: "Please upload a JPEG, PNG or WebP image.",
         variant: "destructive",
       });
       return;
@@ -215,6 +219,23 @@ export default function ListingForm() {
   const removeImage = () => {
     setSelectedImage(null);
     form.setValue("images", []);
+  };
+
+  // Handle day selection
+  const handleDayToggle = (day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday') => {
+    const newDays = selectedDays.includes(day)
+      ? selectedDays.filter(d => d !== day)
+      : [...selectedDays, day];
+    
+    setSelectedDays(newDays);
+    form.setValue("daysOfWeek", newDays);
+  };
+
+  // Handle description change and word count
+  const handleDescriptionChange = (value: string) => {
+    const words = value.trim().split(/\s+/).filter(word => word.length > 0);
+    setDescriptionWordCount(words.length);
+    return value;
   };
 
   // Show loading state while checking authentication
@@ -387,36 +408,82 @@ export default function ListingForm() {
                   />
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="dayOfWeek"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Day of Week</FormLabel>
-                        <Select 
-                          onValueChange={field.onChange} 
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a day" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="monday">Monday</SelectItem>
-                            <SelectItem value="tuesday">Tuesday</SelectItem>
-                            <SelectItem value="wednesday">Wednesday</SelectItem>
-                            <SelectItem value="thursday">Thursday</SelectItem>
-                            <SelectItem value="friday">Friday</SelectItem>
-                            <SelectItem value="saturday">Saturday</SelectItem>
-                            <SelectItem value="sunday">Sunday</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Describe your car boot sale - location details, what to expect, special features..."
+                          className="resize-none"
+                          rows={4}
+                          {...field}
+                          onChange={(e) => {
+                            const value = handleDescriptionChange(e.target.value);
+                            field.onChange(value);
+                          }}
+                          data-testid="textarea-description"
+                        />
+                      </FormControl>
+                      <FormDescription className="flex justify-between items-center">
+                        <span>Tell visitors what makes your car boot sale special</span>
+                        <span className={`text-sm ${descriptionWordCount > 100 ? 'text-red-500' : 'text-gray-500'}`}>
+                          {descriptionWordCount}/100 words
+                        </span>
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="daysOfWeek"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        Days of the Week
+                      </FormLabel>
+                      <FormControl>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                          {[
+                            { value: 'monday', label: 'Monday' },
+                            { value: 'tuesday', label: 'Tuesday' },
+                            { value: 'wednesday', label: 'Wednesday' },
+                            { value: 'thursday', label: 'Thursday' },
+                            { value: 'friday', label: 'Friday' },
+                            { value: 'saturday', label: 'Saturday' },
+                            { value: 'sunday', label: 'Sunday' }
+                          ].map((day) => (
+                            <div key={day.value} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`day-${day.value}`}
+                                checked={selectedDays.includes(day.value as 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')}
+                                onCheckedChange={() => handleDayToggle(day.value as 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')}
+                                data-testid={`checkbox-${day.value}`}
+                              />
+                              <label
+                                htmlFor={`day-${day.value}`}
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                              >
+                                {day.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        Select all days when your car boot sale runs
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   
                   <FormField
                     control={form.control}
