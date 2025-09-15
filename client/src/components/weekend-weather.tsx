@@ -215,7 +215,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
 
       {/* Expanded Weather Details */}
       {isExpanded && (
-        <Card className="mb-4 bg-white shadow-lg border-gray-200" data-testid="expanded-weekend-weather">
+        <Card className="mb-4 bg-white shadow-lg border-gray-200 mt-6" data-testid="expanded-weekend-weather" style={{ marginTop: '80px' }}>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg font-semibold flex items-center">
               <Cloud className="h-5 w-5 mr-2 text-blue-600" />
@@ -294,32 +294,52 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
               )}
             </div>
 
-            {/* Next 7 Hours */}
+            {/* Saturday and Sunday Morning Hours */}
             {hourlyWeather && hourlyWeather.hours.length > 0 && (
-              <div className="mt-4" data-testid="morning-hours">
-                <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
-                  <Thermometer className="h-4 w-4 mr-2" />
-                  <div>
-                    <div>Saturday 6am - 12pm</div>
-                    <div>Sunday 6am - 12pm</div>
-                  </div>
-                </h4>
+              <div className="mt-4 space-y-6" data-testid="morning-hours">
                 {hourlyLoading ? (
                   <div className="flex items-center justify-center py-4">
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     <span className="text-sm text-gray-600">Loading hourly forecast...</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                    {hourlyWeather.hours.slice(0, 7).map((hour, index) => (
-                      <div key={index} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`hour-${index}`}>
-                        <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
-                        <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
-                        <div className="text-sm font-semibold">{Math.round(hour.tempC)}°C</div>
-                        <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
+                  <>
+                    {/* Saturday Section */}
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+                        <Thermometer className="h-4 w-4 mr-2" />
+                        Saturday 6am - 12pm
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+                        {hourlyWeather.hours.slice(0, 7).map((hour, index) => (
+                          <div key={`sat-${index}`} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`saturday-hour-${index}`}>
+                            <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
+                            <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
+                            <div className="text-sm font-semibold">{Math.round(hour.tempC)}°C</div>
+                            <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                    
+                    {/* Sunday Section */}
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+                        <Thermometer className="h-4 w-4 mr-2" />
+                        Sunday 6am - 12pm
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+                        {hourlyWeather.hours.slice(7, 14).map((hour, index) => (
+                          <div key={`sun-${index}`} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`sunday-hour-${index}`}>
+                            <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
+                            <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
+                            <div className="text-sm font-semibold">{Math.round(hour.tempC)}°C</div>
+                            <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
             )}
