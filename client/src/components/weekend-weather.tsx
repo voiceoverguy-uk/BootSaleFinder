@@ -300,8 +300,8 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                 <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
                   <Thermometer className="h-4 w-4 mr-2" />
                   <div>
-                    <div>Saturday and Sunday</div>
-                    <div>6am - 12pm</div>
+                    <div>Saturday 6am - 12pm</div>
+                    <div>Sunday 6am - 12pm</div>
                   </div>
                 </h4>
                 {hourlyLoading ? (
@@ -324,9 +324,10 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
               </div>
             )}
 
-            {/* Apple Weather Attribution */}
-            <div className="text-xs text-gray-500 text-center pt-2 border-t border-gray-100">
-              Weather data provided by <span className="font-medium">Apple Weather</span>
+            {/* Location Note and Attribution */}
+            <div className="text-xs text-gray-500 text-center pt-2 border-t border-gray-100 space-y-1">
+              <div>Car boot location weather shown in the event profile</div>
+              <div>Weather data provided by <span className="font-medium">Apple Weather</span></div>
             </div>
           </CardContent>
         </Card>
