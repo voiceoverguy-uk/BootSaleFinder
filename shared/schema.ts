@@ -131,6 +131,8 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   confirmationDue: true,
   isFeatured: true,
   viewCount: true,
+  // Security: Prevent clients from setting premium status
+  isPremium: true,
   userId: true,
   createdAt: true,
   updatedAt: true,
@@ -151,8 +153,9 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   hasKidsActivities: z.boolean().default(false).optional(),
   otherInfo: z.string().optional(),
   socialLink: z.string().optional(),
-  images: z.array(z.string()).default([]).optional(),
-  isPremium: z.boolean().default(false).optional(),
+  images: z.array(z.string())
+    .max(1, "Free tier is limited to 1 image per listing")
+    .default([]).optional(),
   showEmail: z.boolean().default(true).optional(),
   showPhone: z.boolean().default(true).optional(),
   what3words: z.string()
@@ -161,9 +164,9 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
       message: "Must be a valid What3Words format (e.g. ///apple.table.sofa)"
     })
     .optional(),
-  eventAnnouncement: z.string().max(1000, {
-    message: "Event announcement must be less than 1000 characters"
-  }).optional(),
+  eventAnnouncement: z.string()
+    .max(1000, "Event announcement must be less than 1000 characters")
+    .optional(),
 });
 
 // Custom type for search parameters

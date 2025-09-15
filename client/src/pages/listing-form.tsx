@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,15 +15,19 @@ import {
   Trash2, 
   Shield, 
   Baby,
-  WashingMachine 
+  WashingMachine,
+  LogIn,
+  Upload,
+  X,
+  Image as ImageIcon
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
 import Layout from "@/components/layout";
 import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
-import { ImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -50,11 +54,23 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 export default function ListingForm() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const [freeParking, setFreeParking] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
-  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Login Required",
+        description: "You need to be logged in to list a car boot sale. Please login or register.",
+        variant: "default",
+      });
+      setLocation("/login");
+    }
+  }, [authLoading, isAuthenticated, setLocation, toast]);
+
   // Define form with zod validation
   const form = useForm<InsertCarBootSale>({
     resolver: zodResolver(insertCarBootSaleSchema.extend({
@@ -92,8 +108,6 @@ export default function ListingForm() {
       otherInfo: "",
       socialLink: "",
       images: [],
-      isPremium: false,
-      eventAnnouncement: "",
       organiserEmail: "",
       organiserPhone: "",
       showEmail: true,
@@ -157,6 +171,108 @@ export default function ListingForm() {
       form.setValue("parkingFee", null);
     }
   };
+
+  // Handle single image upload
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // File validation
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      toast({
+        title: "Invalid File Type",
+        description: "Please upload a JPEG, PNG, GIF or WebP image.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      toast({
+        title: "File Too Large",
+        description: "Image must be smaller than 5MB. Please compress your image and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        const dataUrl = e.target.result.toString();
+        setSelectedImage(dataUrl);
+        form.setValue("images", [dataUrl]);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Remove uploaded image
+  const removeImage = () => {
+    setSelectedImage(null);
+    form.setValue("images", []);
+  };
+
+  // Show loading state while checking authentication
+  if (authLoading) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div className="p-6 md:p-8 text-center">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+              <h2 className="font-heading text-xl font-semibold text-gray-900 mb-2">
+                Loading...
+              </h2>
+              <p className="text-gray-600">
+                Checking your authentication status
+              </p>
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Show authentication required message if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div className="p-6 md:p-8 text-center">
+              <LogIn className="h-16 w-16 mx-auto mb-4 text-gray-400" />
+              <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-4">
+                Authentication Required
+              </h1>
+              <p className="text-gray-600 mb-6">
+                You need to be logged in to list a car boot sale. Please login or register to continue.
+              </p>
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => setLocation("/login")} 
+                  data-testid="button-login"
+                >
+                  Log In
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setLocation("/register")}
+                  data-testid="button-register"
+                >
+                  Register
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -820,20 +936,80 @@ export default function ListingForm() {
                     name="images"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Photos (up to 10)</FormLabel>
+                        <FormLabel>Photo (1 image allowed)</FormLabel>
                         <FormControl>
-                          <ImageUpload
-                            maxImages={10}
-                            freeImages={10}
-                            isPremium={true}
-                            initialImages={field.value}
-                            onImagesChange={(images) => {
-                              field.onChange(images);
-                            }}
-                          />
+                          <div className="w-full">
+                            {selectedImage ? (
+                              <div className="border rounded-lg p-4">
+                                <div className="flex items-start gap-4">
+                                  <div className="relative h-32 w-32 bg-gray-100 rounded overflow-hidden">
+                                    <img 
+                                      src={selectedImage} 
+                                      alt="Car boot sale preview" 
+                                      className="h-full w-full object-cover"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={removeImage}
+                                      className="absolute top-1 right-1 bg-white rounded-full p-1 shadow-sm hover:bg-gray-200"
+                                      data-testid="button-remove-image"
+                                    >
+                                      <X className="h-4 w-4 text-gray-700" />
+                                    </button>
+                                  </div>
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-gray-900">Image uploaded successfully!</p>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                      You can remove and replace this image if needed.
+                                    </p>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      className="mt-2"
+                                      onClick={() => document.getElementById('image-upload-input')?.click()}
+                                      data-testid="button-replace-image"
+                                    >
+                                      Replace Image
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div 
+                                className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 cursor-pointer"
+                                onClick={() => document.getElementById('image-upload-input')?.click()}
+                              >
+                                <div className="flex justify-center mb-4">
+                                  <Upload className="h-12 w-12 text-gray-400" />
+                                </div>
+                                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                                  Add a photo of your car boot sale
+                                </h3>
+                                <p className="text-sm text-gray-600 mb-4">
+                                  Upload one image to showcase your event. A good photo helps attract more visitors!
+                                </p>
+                                <Button type="button" variant="outline" data-testid="button-upload-image">
+                                  <ImageIcon className="mr-2 h-4 w-4" />
+                                  Select Image
+                                </Button>
+                                <p className="text-xs text-gray-500 mt-2">
+                                  Supported formats: JPEG, PNG, GIF, WebP (max 5MB)
+                                </p>
+                              </div>
+                            )}
+                            <input
+                              id="image-upload-input"
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={handleImageUpload}
+                              data-testid="input-image-upload"
+                            />
+                          </div>
                         </FormControl>
                         <FormDescription>
-                          Photos help attract more buyers to your sale.
+                          Add a photo to help attract more visitors to your sale. Free accounts can upload 1 image.
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -860,38 +1036,6 @@ export default function ListingForm() {
                         <FormMessage />
                       </FormItem>
                     )}
-                  />
-                </div>
-                
-                <div className="mt-6">
-                  <FormField
-                    control={form.control}
-                    name="eventAnnouncement"
-                    render={({ field }) => {
-                      const characterCount = field.value?.length || 0;
-                      const maxCharacters = 1000;
-                      return (
-                        <FormItem>
-                          <FormLabel>Event Announcement (Optional)</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Share important updates with your visitors - e.g. 'Special theme this week: Vintage items only' or 'New parking arrangements - check signage'" 
-                              className="min-h-[120px] resize-y"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            <div className="flex justify-between items-center">
-                              <span>Communicate updates, changes, or special instructions to visitors</span>
-                              <span className={`text-xs ${characterCount > maxCharacters ? 'text-red-500' : 'text-gray-500'}`}>
-                                {characterCount}/{maxCharacters}
-                              </span>
-                            </div>
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
                   />
                 </div>
                 

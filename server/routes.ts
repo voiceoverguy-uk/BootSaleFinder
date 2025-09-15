@@ -866,17 +866,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Create a new car boot sale
-  app.post("/api/car-boot-sales", async (req: Request, res: Response) => {
+  app.post("/api/car-boot-sales", isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Validate request body
       const validatedData = insertCarBootSaleSchema.parse(req.body);
       
-      // Check if the user has already created a listing in the past 7 days (for free tier)
-      // In a real app, this would check against an authenticated user
+      // Get authenticated user from session
+      const userId = req.session.userId as number;
       
-      // Create the listing
+      // Create the listing - userId will be set in storage layer
       const newSale = await storage.createCarBootSale(validatedData);
-      res.status(201).json(newSale);
+      
+      // Update the listing with the authenticated user ID
+      const updatedSale = await storage.updateCarBootSale(newSale.id, { userId });
+      res.status(201).json(updatedSale || newSale);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
@@ -889,16 +892,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Update a car boot sale
-  app.patch("/api/car-boot-sales/:id", async (req: Request, res: Response) => {
+  app.patch("/api/car-boot-sales/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid ID format" });
       }
       
-      // In a real app, check if the user is authorized to update this listing
+      // Get authenticated user from session
+      const userId = req.session.userId as number;
       
-      const updatedSale = await storage.updateCarBootSale(id, req.body);
+      // Check if listing exists and verify ownership
+      const existingSale = await storage.getCarBootSale(id);
+      if (!existingSale) {
+        return res.status(404).json({ message: "Car boot sale not found" });
+      }
+      
+      if (existingSale.userId !== userId) {
+        return res.status(403).json({ message: "You don't have permission to update this listing" });
+      }
+      
+      // Validate request body
+      const validatedData = insertCarBootSaleSchema.parse(req.body);
+      
+      const updatedSale = await storage.updateCarBootSale(id, validatedData);
       if (!updatedSale) {
         return res.status(404).json({ message: "Car boot sale not found" });
       }
@@ -910,14 +927,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Delete a car boot sale
-  app.delete("/api/car-boot-sales/:id", async (req: Request, res: Response) => {
+  app.delete("/api/car-boot-sales/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid ID format" });
       }
       
-      // In a real app, check if the user is authorized to delete this listing
+      // Get authenticated user from session
+      const userId = req.session.userId as number;
+      
+      // Check if listing exists and verify ownership
+      const existingSale = await storage.getCarBootSale(id);
+      if (!existingSale) {
+        return res.status(404).json({ message: "Car boot sale not found" });
+      }
+      
+      if (existingSale.userId !== userId) {
+        return res.status(403).json({ message: "You don't have permission to delete this listing" });
+      }
       
       const success = await storage.deleteCarBootSale(id);
       if (!success) {

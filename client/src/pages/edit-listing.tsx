@@ -28,7 +28,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
 import Layout from "@/components/layout";
 import { GooglePlacesAutocomplete } from "@/components/google-places-autocomplete";
-import { ImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -59,8 +58,7 @@ export default function EditListing() {
   const { toast } = useToast();
   const { user, isAuthenticated } = useAuth();
   const [freeParking, setFreeParking] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
-  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -106,8 +104,6 @@ export default function EditListing() {
       otherInfo: "",
       socialLink: "",
       images: [],
-      isPremium: false,
-      eventAnnouncement: "",
       organiserEmail: "",
       organiserPhone: "",
       showEmail: true,
@@ -121,8 +117,7 @@ export default function EditListing() {
     if (listing) {
       setIsLoading(false);
       setFreeParking(listing.freeParking || false);
-      setIsPremium(listing.isPremium || false);
-      setUploadedImages(listing.images || []);
+      setSelectedImage(listing.images?.[0] || null);
       
       if (listing.latitude && listing.longitude) {
         setCoordinates({
@@ -159,8 +154,6 @@ export default function EditListing() {
         otherInfo: listing.otherInfo || "",
         socialLink: listing.socialLink || "",
         images: listing.images || [],
-        isPremium: listing.isPremium || false,
-        eventAnnouncement: listing.eventAnnouncement || "",
         organiserEmail: listing.organiserEmail || "",
         organiserPhone: listing.organiserPhone || "",
         showEmail: listing.showEmail !== false,
@@ -904,15 +897,10 @@ export default function EditListing() {
                       <FormItem>
                         <FormLabel>Photos (up to 10)</FormLabel>
                         <FormControl>
-                          <ImageUpload
-                            maxImages={10}
-                            freeImages={10}
-                            isPremium={true}
-                            initialImages={field.value}
-                            onImagesChange={(images) => {
-                              field.onChange(images);
-                            }}
-                          />
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                            <p className="text-gray-600">Image editing temporarily disabled</p>
+                            <p className="text-sm text-gray-500 mt-2">Please delete and create a new listing to add images</p>
+                          </div>
                         </FormControl>
                         <FormDescription>
                           Photos help attract more buyers to your sale.
@@ -960,6 +948,7 @@ export default function EditListing() {
                               placeholder="Share important updates with your visitors - e.g. 'Special theme this week: Vintage items only' or 'New parking arrangements - check signage'" 
                               className="min-h-[120px] resize-y"
                               {...field} 
+                              value={field.value || ""}
                             />
                           </FormControl>
                           <FormDescription>

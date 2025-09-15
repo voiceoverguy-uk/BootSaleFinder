@@ -108,11 +108,23 @@ export default function Layout({ children }: LayoutProps) {
                     Car Boot Sales Near Me
                   </div>
                 </Link>
-                <Link href="/list-sale">
-                  <div className="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-bold cursor-pointer">
-                    List Your Car Boot Sale
-                  </div>
-                </Link>
+                <div 
+                  className="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-bold cursor-pointer"
+                  onClick={() => {
+                    if (isAuthenticated) {
+                      navigate('/list-sale');
+                    } else {
+                      toast({
+                        title: "Login Required",
+                        description: "You need to be logged in to list a car boot sale. Please login or register.",
+                        variant: "default",
+                      });
+                      navigate('/login');
+                    }
+                  }}
+                >
+                  List Your Car Boot Sale
+                </div>
               </nav>
             )}
 
@@ -222,15 +234,25 @@ export default function Layout({ children }: LayoutProps) {
                   Car Boot Sales Near Me
                 </div>
               </Link>
-              <Link href="/list-sale">
-                <div 
-                  className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <PlusCircle className="inline-block mr-2 h-5 w-5" />
-                  List Your Car Boot Sale
-                </div>
-              </Link>
+              <div 
+                className="text-gray-700 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-bold cursor-pointer"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  if (isAuthenticated) {
+                    navigate('/list-sale');
+                  } else {
+                    toast({
+                      title: "Login Required",
+                      description: "You need to be logged in to list a car boot sale. Please login or register.",
+                      variant: "default",
+                    });
+                    navigate('/login');
+                  }
+                }}
+              >
+                <PlusCircle className="inline-block mr-2 h-5 w-5" />
+                List Your Car Boot Sale
+              </div>
               
               {/* Auth links for mobile */}
               {isAuthenticated ? (
