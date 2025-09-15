@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, Link } from "wouter";
 import { Loader2, PlusCircle, Edit, Trash2, CheckCircle, ShieldAlert, Clock } from "lucide-react";
@@ -22,6 +22,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DashboardWeatherForecast } from "@/components/dashboard-weather-forecast";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -100,6 +101,32 @@ export default function Dashboard() {
   const confirmedListings = listings?.filter(listing => listing.isConfirmed) || [];
   const pastListings = listings?.filter(listing => new Date(listing.createdAt) <= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)) || [];
   
+  // Determine user's preferred location from their listings
+  const userLocation = useMemo(() => {
+    if (!listings || listings.length === 0) {
+      return "Leeds, UK"; // Default fallback location
+    }
+    
+    // Find the most common location from user's listings
+    const locationCounts = new Map<string, number>();
+    listings.forEach(listing => {
+      const location = listing.location;
+      locationCounts.set(location, (locationCounts.get(location) || 0) + 1);
+    });
+    
+    // Get the most frequent location
+    let mostCommon = "Leeds, UK";
+    let maxCount = 0;
+    for (const [location, count] of locationCounts) {
+      if (count > maxCount) {
+        maxCount = count;
+        mostCommon = location;
+      }
+    }
+    
+    return mostCommon;
+  }, [listings]);
+  
   // When handling unauthorized access
   if (error && (error as any).status === 401) {
     return (
@@ -145,6 +172,14 @@ export default function Dashboard() {
               Create New Listing
             </Button>
           </Link>
+        </div>
+        
+        {/* Weather Forecast Section */}
+        <div className="mb-8">
+          <DashboardWeatherForecast 
+            userLocation={userLocation}
+            className="w-full"
+          />
         </div>
         
         <Tabs defaultValue="active" className="w-full">
