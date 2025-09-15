@@ -215,7 +215,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
 
       {/* Expanded Weather Details */}
       {isExpanded && (
-        <Card className="mb-4 bg-white shadow-lg border-gray-200 mt-6" data-testid="expanded-weekend-weather" style={{ marginTop: '80px' }}>
+        <Card className="mb-4 bg-white shadow-lg border-gray-200" data-testid="expanded-weekend-weather">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg font-semibold flex items-center">
               <Cloud className="h-5 w-5 mr-2 text-blue-600" />
@@ -311,7 +311,12 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         Saturday 6am - 12pm
                       </h4>
                       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                        {hourlyWeather.hours.slice(0, 7).map((hour, index) => (
+                        {hourlyWeather.hours.filter(hour => {
+                          const hourTime = new Date(hour.time);
+                          const dayOfWeek = hourTime.getDay(); // 0 = Sunday, 6 = Saturday
+                          const hourOfDay = hourTime.getHours();
+                          return dayOfWeek === 6 && hourOfDay >= 6 && hourOfDay <= 12; // Saturday 6am-12pm
+                        }).slice(0, 7).map((hour, index) => (
                           <div key={`sat-${index}`} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`saturday-hour-${index}`}>
                             <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
                             <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
@@ -329,7 +334,12 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         Sunday 6am - 12pm
                       </h4>
                       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                        {hourlyWeather.hours.slice(7, 14).map((hour, index) => (
+                        {hourlyWeather.hours.filter(hour => {
+                          const hourTime = new Date(hour.time);
+                          const dayOfWeek = hourTime.getDay(); // 0 = Sunday, 6 = Saturday
+                          const hourOfDay = hourTime.getHours();
+                          return dayOfWeek === 0 && hourOfDay >= 6 && hourOfDay <= 12; // Sunday 6am-12pm
+                        }).slice(0, 7).map((hour, index) => (
                           <div key={`sun-${index}`} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`sunday-hour-${index}`}>
                             <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
                             <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>

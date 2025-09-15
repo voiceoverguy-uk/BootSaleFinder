@@ -25,7 +25,7 @@ export default function Home() {
         <div 
           className="relative text-white h-[650px] flex items-center justify-center uk-map-background"
         >
-          <div className="container mx-auto px-4 pt-0 pb-48 relative z-10 mt-[-50px]">
+          <div className="container mx-auto px-4 relative z-10" style={{ paddingTop: searchLocation && searchLocation.length > 2 ? '150px' : '0', paddingBottom: '192px', marginTop: '-50px' }}>
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
                 Find a Car Boot Sale
