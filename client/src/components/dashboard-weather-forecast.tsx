@@ -123,18 +123,6 @@ function calculateSuitability(weather: WeatherKitSummary): { score: number; cond
     conditions.push('Dry conditions');
   }
 
-  // Wind factors
-  const windSpeed = weather.windSpeedMph || 0;
-  if (windSpeed > 20) {
-    score -= 25;
-    conditions.push('Very windy');
-  } else if (windSpeed > 12) {
-    score -= 10;
-    conditions.push('Windy');
-  } else if (windSpeed < 8) {
-    score += 5;
-    conditions.push('Calm winds');
-  }
 
   // Weather condition factors
   const conditionCode = weather.conditionCode.toLowerCase();
@@ -247,10 +235,6 @@ export function DashboardWeatherForecast({ userLocation = "Leeds, UK", className
         insights.push('Pack warm clothes for several cold days');
       }
 
-      const windyDays = processedForecasts.filter(f => (f.weather.windSpeedMph || 0) > 15).length;
-      if (windyDays > 1) {
-        insights.push('Windy conditions expected - secure loose items');
-      }
 
       setRecommendation({
         bestDay: bestForecast.day,
@@ -420,10 +404,6 @@ export function DashboardWeatherForecast({ userLocation = "Leeds, UK", className
                         <div className="flex items-center">
                           <Droplets className="h-3 w-3 mr-1" />
                           {forecast.weather.precipitationChance || 0}%
-                        </div>
-                        <div className="flex items-center">
-                          <Wind className="h-3 w-3 mr-1" />
-                          {Math.round(forecast.weather.windSpeedMph || 0)} mph
                         </div>
                       </div>
                       
