@@ -20,7 +20,14 @@ import {
   Upload,
   X,
   Image as ImageIcon,
-  Calendar
+  Calendar,
+  Star,
+  Images,
+  Megaphone,
+  Crown,
+  Headphones,
+  Zap,
+  Lock
 } from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -1200,6 +1207,197 @@ export default function ListingForm() {
                       </FormItem>
                     )}
                   />
+                </div>
+                
+                <Separator className="mt-8" />
+                
+                {/* Premium Features Section */}
+                <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-dashed border-amber-200 rounded-xl p-6 mt-6 relative overflow-hidden">
+                  {/* Background decoration */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-amber-100/30 to-orange-100/30 rounded-full -translate-y-16 translate-x-16"></div>
+                  
+                  <div className="relative">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-gradient-to-r from-amber-400 to-orange-400 rounded-lg">
+                          <Crown className="h-6 w-6 text-white" />
+                        </div>
+                        <div>
+                          <h2 className="font-heading text-xl font-bold text-gray-900">
+                            Premium Features
+                          </h2>
+                          <p className="text-sm text-gray-600">
+                            Unlock powerful tools to grow your car boot sale
+                          </p>
+                        </div>
+                      </div>
+                      <div className="hidden md:flex items-center gap-2 text-amber-600">
+                        <Lock className="h-4 w-4" />
+                        <span className="text-sm font-medium">Premium Only</span>
+                      </div>
+                    </div>
+                    
+                    {/* Premium Features Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                      
+                      {/* Multiple Photos */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-blue-100 rounded-lg">
+                            <Images className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              Upload up to 10 Photos
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              Showcase your event with multiple high-quality images
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-500">
+                                Free: 1 photo
+                              </span>
+                              <span className="text-xs bg-amber-100 px-2 py-1 rounded text-amber-700 font-medium">
+                                Premium: 10 photos
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Featured Listing */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-purple-100 rounded-lg">
+                            <Star className="h-5 w-5 text-purple-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              Featured on Homepage
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              Get prime visibility with 7 days of homepage featuring
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-green-100 px-2 py-1 rounded text-green-700 font-medium">
+                                3x more visitors
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Event Announcements */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-green-100 rounded-lg">
+                            <Megaphone className="h-5 w-5 text-green-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              Event Announcements
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              Send up to 3 announcements to interested buyers
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-blue-100 px-2 py-1 rounded text-blue-700 font-medium">
+                                Weather updates & more
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Multiple Listings */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-indigo-100 rounded-lg">
+                            <Calendar className="h-5 w-5 text-indigo-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              5 Listings per Week
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              List multiple events and manage your calendar
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-500">
+                                Free: 1/week
+                              </span>
+                              <span className="text-xs bg-amber-100 px-2 py-1 rounded text-amber-700 font-medium">
+                                Premium: 5/week
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Priority Support */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-pink-100 rounded-lg">
+                            <Headphones className="h-5 w-5 text-pink-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              Priority Support
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              Get help within 2 hours, 7 days a week
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-pink-100 px-2 py-1 rounded text-pink-700 font-medium">
+                                Dedicated support line
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Boost Badge */}
+                      <div className="bg-white/80 rounded-lg p-4 border border-amber-100 opacity-60">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-orange-100 rounded-lg">
+                            <Zap className="h-5 w-5 text-orange-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              "Boost My Listing" Badge
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-2">
+                              Stand out with a special premium badge
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs bg-orange-100 px-2 py-1 rounded text-orange-700 font-medium">
+                                Higher click-through rates
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Upgrade Button */}
+                    <div className="text-center">
+                      <Button 
+                        type="button"
+                        size="lg"
+                        className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                        data-testid="button-upgrade-premium"
+                      >
+                        <Crown className="mr-2 h-5 w-5" />
+                        Upgrade to Premium – £25/year
+                        <span className="ml-2 bg-white/20 px-2 py-1 rounded text-xs">
+                          Save £15!
+                        </span>
+                      </Button>
+                      <p className="text-xs text-gray-600 mt-2">
+                        30-day money-back guarantee • Cancel anytime
+                      </p>
+                    </div>
+                  </div>
                 </div>
                 
                 <div className="text-sm text-gray-500 mt-4">
