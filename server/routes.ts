@@ -5,6 +5,7 @@ import { insertCarBootSaleSchema, searchParamsSchema, insertUserSchema } from "@
 import { z } from "zod";
 import { ZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
+import { weatherKitService } from "./weatherkit";
 
 // Middleware to check if user is authenticated
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
@@ -21,8 +22,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log('Providing API keys to client - Google API Key available:', !!process.env.GOOGLE_API_KEY);
     
     res.json({
-      googleApiKey: process.env.GOOGLE_API_KEY,
-      openWeatherApiKey: process.env.OPENWEATHER_API_KEY
+      googleApiKey: process.env.GOOGLE_API_KEY
     });
   });
   // Authentication routes
@@ -314,6 +314,219 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Weather API error:", error);
       res.status(500).json({ message: "Failed to fetch weather data" });
+    }
+  });
+  
+  // WeatherKit API endpoints
+  app.get("/api/weatherkit/summary", async (req: Request, res: Response) => {
+    try {
+      const { lat, lon, dayOfWeek } = req.query;
+      
+      if (!lat || !lon) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lon as string);
+      
+      if (isNaN(latitude) || isNaN(longitude)) {
+        return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      const dataSets = ["currentWeather", "forecastDaily"];
+      const weatherData = await weatherKitService.fetchWeather({
+        lat: latitude,
+        lon: longitude,
+        dataSets,
+        timezone: "Europe/London"
+      });
+      
+      // If specific day requested, find it in daily forecast
+      if (dayOfWeek && typeof dayOfWeek === 'string') {
+        const targetDay = dayOfWeek.toLowerCase();
+        const dayMapping = {
+          'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 
+          'thursday': 4, 'friday': 5, 'saturday': 6
+        };
+        
+        const targetDayNum = dayMapping[targetDay as keyof typeof dayMapping];
+        if (targetDayNum !== undefined && weatherData.forecastDaily) {
+          const targetDate = new Date();
+          let daysAhead = (targetDayNum - targetDate.getDay() + 7) % 7;
+          if (daysAhead === 0) daysAhead = 7; // Next week if today
+          
+          const forecast = weatherData.forecastDaily.days.find((day, index) => {
+            const dayDate = new Date(day.forecastStart);
+            const expectedDate = new Date(targetDate);
+            expectedDate.setDate(expectedDate.getDate() + daysAhead);
+            return dayDate.toDateString() === expectedDate.toDateString();
+          });
+          
+          if (forecast) {
+            return res.json({
+              tempC: Math.round((forecast.temperatureMax + forecast.temperatureMin) / 2),
+              tempMaxC: Math.round(forecast.temperatureMax),
+              tempMinC: Math.round(forecast.temperatureMin),
+              conditionCode: forecast.conditionCode,
+              iconId: weatherKitService.mapConditionCodeToIcon(forecast.conditionCode),
+              precipitationChance: forecast.precipitationChance,
+              windSpeedMph: Math.round(forecast.windSpeedMax * 2.237), // m/s to mph
+              sunrise: forecast.sunrise,
+              sunset: forecast.sunset,
+              forecast_meta: {
+                is_forecast: true,
+                target_day: targetDay,
+                source: "apple_weatherkit"
+              }
+            });
+          }
+        }
+      }
+      
+      // Return current weather if no specific day or day not found
+      const current = weatherData.currentWeather;
+      if (current) {
+        return res.json({
+          tempC: Math.round(current.temperature),
+          feelsLikeC: Math.round(current.temperatureApparent || current.temperature),
+          conditionCode: current.conditionCode,
+          iconId: weatherKitService.mapConditionCodeToIcon(current.conditionCode),
+          humidity: current.humidity,
+          precipitationChance: current.precipitationChance,
+          windSpeedMph: Math.round((current.windSpeed || 0) * 2.237),
+          uvIndex: current.uvIndex,
+          visibility: current.visibility,
+          forecast_meta: {
+            is_forecast: false,
+            source: "apple_weatherkit"
+          }
+        });
+      }
+      
+      return res.status(404).json({ message: "No weather data available" });
+    } catch (error) {
+      console.error("WeatherKit summary error:", error);
+      res.status(500).json({ message: "Failed to fetch weather summary" });
+    }
+  });
+  
+  app.get("/api/weatherkit/hourly", async (req: Request, res: Response) => {
+    try {
+      const { lat, lon, start, end } = req.query;
+      
+      if (!lat || !lon) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lon as string);
+      
+      if (isNaN(latitude) || isNaN(longitude)) {
+        return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      const weatherData = await weatherKitService.fetchWeather({
+        lat: latitude,
+        lon: longitude,
+        dataSets: ["forecastHourly"],
+        timezone: "Europe/London"
+      });
+      
+      if (!weatherData.forecastHourly) {
+        return res.status(404).json({ message: "No hourly forecast available" });
+      }
+      
+      // Filter for morning hours (6am-12pm) if no specific time range
+      let hours = weatherData.forecastHourly.hours;
+      
+      if (start && end) {
+        const startTime = new Date(start as string);
+        const endTime = new Date(end as string);
+        hours = hours.filter(hour => {
+          const hourTime = new Date(hour.forecastStart);
+          return hourTime >= startTime && hourTime <= endTime;
+        });
+      } else {
+        // Default to morning hours (6am-12pm) for the next day or two
+        hours = hours.filter(hour => {
+          const hourTime = new Date(hour.forecastStart);
+          const hourOfDay = hourTime.getHours();
+          return hourOfDay >= 6 && hourOfDay <= 12;
+        }).slice(0, 14); // Limit to 2 days worth of morning hours
+      }
+      
+      const formattedHours = hours.map(hour => ({
+        time: hour.forecastStart,
+        tempC: Math.round(hour.temperature),
+        feelsLikeC: Math.round(hour.temperatureApparent),
+        conditionCode: hour.conditionCode,
+        iconId: weatherKitService.mapConditionCodeToIcon(hour.conditionCode),
+        precipitationMm: hour.precipitationAmount,
+        precipitationChance: hour.precipitationChance,
+        windMph: Math.round(hour.windSpeed * 2.237),
+        windDirection: hour.windDirection,
+        humidity: hour.humidity,
+        uvIndex: hour.uvIndex
+      }));
+      
+      res.json({
+        hours: formattedHours,
+        meta: {
+          source: "apple_weatherkit",
+          timezone: "Europe/London",
+          count: formattedHours.length
+        }
+      });
+    } catch (error) {
+      console.error("WeatherKit hourly error:", error);
+      res.status(500).json({ message: "Failed to fetch hourly forecast" });
+    }
+  });
+  
+  app.get("/api/weatherkit/next-hour", async (req: Request, res: Response) => {
+    try {
+      const { lat, lon } = req.query;
+      
+      if (!lat || !lon) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lon as string);
+      
+      if (isNaN(latitude) || isNaN(longitude)) {
+        return res.status(400).json({ message: "Invalid latitude or longitude" });
+      }
+      
+      const weatherData = await weatherKitService.fetchWeather({
+        lat: latitude,
+        lon: longitude,
+        dataSets: ["forecastNextHour"],
+        timezone: "Europe/London"
+      });
+      
+      if (!weatherData.forecastNextHour) {
+        return res.status(404).json({ message: "No next hour forecast available" });
+      }
+      
+      const nextHour = weatherData.forecastNextHour;
+      const minuteForecasts = nextHour.minutes.map(minute => ({
+        time: minute.startTime,
+        precipitationChance: minute.precipitationChance,
+        precipitationIntensity: minute.precipitationIntensity
+      }));
+      
+      res.json({
+        summary: nextHour.summary,
+        minutes: minuteForecasts,
+        meta: {
+          source: "apple_weatherkit",
+          timezone: "Europe/London"
+        }
+      });
+    } catch (error) {
+      console.error("WeatherKit next hour error:", error);
+      res.status(500).json({ message: "Failed to fetch next hour forecast" });
     }
   });
   
