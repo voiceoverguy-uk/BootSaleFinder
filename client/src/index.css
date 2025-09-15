@@ -10,7 +10,7 @@ input, textarea, select {
 .uk-map-background {
   position: relative;
   background-color: #0f172a;
-  background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('/assets/car-boot-background.jpg');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('/assets/car-boot-homepage-hero-artem-balashevsky_1757955981240.jpg');
   background-size: cover;
   background-position: center bottom;
   overflow: hidden;

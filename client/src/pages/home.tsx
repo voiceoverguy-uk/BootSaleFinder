@@ -23,7 +23,7 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative text-white">
         <div 
-          className="relative text-white h-[650px] flex items-center justify-center uk-map-background"
+          className="relative text-white h-[800px] flex items-center justify-center uk-map-background"
         >
           <div className="container mx-auto px-4 relative z-10" style={{ paddingTop: searchLocation && searchLocation.length > 2 ? '150px' : '0', paddingBottom: '192px', marginTop: '-50px' }}>
             <div className="max-w-3xl mx-auto text-center">
