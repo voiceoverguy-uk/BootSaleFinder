@@ -9,7 +9,6 @@ import Layout from "@/components/layout";
 import { CarBootSale } from "@shared/schema";
 import { LiveSearch } from "@/components/live-search";
 import { CompactWeekendWeather } from "@/components/weekend-weather";
-import bannerImage from "@assets/25 a year_1757943421397.png";
 
 export default function Home() {
   const [searchLocation, setSearchLocation] = useState('');
@@ -108,11 +107,11 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
             <div className="grid md:grid-cols-2">
-              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: `url(${bannerImage})` }}></div>
+              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url('/assets/car-boot-background.jpg')" }}></div>
               
               <div className="p-10 md:p-12 flex flex-col justify-center">
-                <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Promote Your Car Boot Sale – All Year, Just £25</h2>
-                <p className="text-gray-600 mb-8 text-lg">One simple annual fee gets you everything you need to promote your events successfully. That's less than a pub lunch – incredible value for a full year of unlimited listings with no booking fees or commissions.</p>
+                <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Promote Your Car Boot Sale</h2>
+                <p className="text-gray-600 mb-8 text-lg">One simple annual fee gets you everything you need. That's less than a pub lunch! Incredible value for a full year with no booking fees or commissions.</p>
                 
                 <div className="space-y-5 mb-8">
                   <div className="flex items-start">
