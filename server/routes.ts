@@ -493,12 +493,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const hourTime = new Date(now.getTime() + (i + 1) * 60 * 60 * 1000);
           syntheticHours.push({
             time: hourTime.toISOString(),
-            tempC: 10 + Math.sin(i * 0.5) * 4, // Varying temp throughout day
-            feelsLikeC: 9 + Math.sin(i * 0.5) * 4,
+            tempC: Math.round(10 + Math.sin(i * 0.5) * 4), // Varying temp throughout day
+            feelsLikeC: Math.round(9 + Math.sin(i * 0.5) * 4),
             conditionCode: i % 4 === 0 ? "rain" : "partly-cloudy",
             iconId: i % 4 === 0 ? 500 : 802,
             precipitationMm: i % 4 === 0 ? 1.2 : 0,
-            precipitationChance: i % 4 === 0 ? 60 : 20,
+            precipitationChance: i % 4 === 0 ? 0.6 : 0.2, // As decimal for percentage
             windMph: 6 + Math.random() * 4,
             windDirection: 225,
             humidity: 60 + Math.random() * 20,

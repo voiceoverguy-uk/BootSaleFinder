@@ -237,19 +237,13 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                       <span className="text-gray-600">Temperature:</span>
                       <span className="font-medium">{saturdayWeather.tempC}°C</span>
                     </div>
-                    {saturdayWeather.tempMaxC && saturdayWeather.tempMinC && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-600">High/Low:</span>
-                        <span className="font-medium">{saturdayWeather.tempMaxC}°C / {saturdayWeather.tempMinC}°C</span>
-                      </div>
-                    )}
                     {saturdayWeather.precipitationChance && (
                       <div className="flex items-center justify-between">
                         <span className="text-gray-600 flex items-center">
                           <Droplets className="h-3 w-3 mr-1" />
                           Rain chance:
                         </span>
-                        <span className="font-medium">{Math.round(saturdayWeather.precipitationChance * 100)}%</span>
+                        <span className="font-medium">{Math.min(100, Math.round((saturdayWeather.precipitationChance || 0) * 100))}%</span>
                       </div>
                     )}
                     {saturdayWeather.windSpeedMph && (
@@ -277,19 +271,13 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                       <span className="text-gray-600">Temperature:</span>
                       <span className="font-medium">{sundayWeather.tempC}°C</span>
                     </div>
-                    {sundayWeather.tempMaxC && sundayWeather.tempMinC && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-600">High/Low:</span>
-                        <span className="font-medium">{sundayWeather.tempMaxC}°C / {sundayWeather.tempMinC}°C</span>
-                      </div>
-                    )}
                     {sundayWeather.precipitationChance && (
                       <div className="flex items-center justify-between">
                         <span className="text-gray-600 flex items-center">
                           <Droplets className="h-3 w-3 mr-1" />
                           Rain chance:
                         </span>
-                        <span className="font-medium">{Math.round(sundayWeather.precipitationChance * 100)}%</span>
+                        <span className="font-medium">{Math.min(100, Math.round((sundayWeather.precipitationChance || 0) * 100))}%</span>
                       </div>
                     )}
                     {sundayWeather.windSpeedMph && (
@@ -306,12 +294,12 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
               )}
             </div>
 
-            {/* Morning Hours (6am-12pm) */}
+            {/* Next 7 Hours */}
             {hourlyWeather && hourlyWeather.hours.length > 0 && (
               <div className="mt-4" data-testid="morning-hours">
                 <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
                   <Thermometer className="h-4 w-4 mr-2" />
-                  Morning Hours (6am-12pm)
+                  Next 7 Hours
                 </h4>
                 {hourlyLoading ? (
                   <div className="flex items-center justify-center py-4">
@@ -324,8 +312,8 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                       <div key={index} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`hour-${index}`}>
                         <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
                         <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
-                        <div className="text-sm font-semibold">{hour.tempC}°C</div>
-                        <div className="text-xs text-blue-600">{Math.round(hour.precipitationChance * 100)}%</div>
+                        <div className="text-sm font-semibold">{Math.round(hour.tempC)}°C</div>
+                        <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
                       </div>
                     ))}
                   </div>

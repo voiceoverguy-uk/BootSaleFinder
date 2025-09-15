@@ -35,7 +35,7 @@ export default function Home() {
               </p>
               
               {/* Search Box */}
-              <div className="bg-white rounded-xl shadow-xl p-6 text-left">
+              <div className="bg-white rounded-xl shadow-xl p-6 text-left relative z-20">
                 <LiveSearch onLocationChange={setSearchLocation} />
                 
                 {/* Weekend Weather - positioned under search */}
