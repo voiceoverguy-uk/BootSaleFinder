@@ -129,17 +129,23 @@ export function SearchResultsMap({
     }
   }, [mapLoaded]);
 
-  // Handle search location updates
+  // Handle search location updates - now also depends on mapLoaded to ensure proper timing
   useEffect(() => {
     console.log('Search location effect triggered:', { 
+      mapLoaded,
       mapInstance: !!mapInstanceRef.current, 
       geocoder: !!geocoderRef.current, 
       searchLocation,
       searchRadius 
     });
     
-    if (!mapInstanceRef.current || !geocoderRef.current || !searchLocation) {
-      console.log('Skipping geocode - missing requirements');
+    if (!mapLoaded || !mapInstanceRef.current || !geocoderRef.current || !searchLocation) {
+      console.log('Skipping geocode - missing requirements:', {
+        mapLoaded,
+        mapInstance: !!mapInstanceRef.current,
+        geocoder: !!geocoderRef.current,
+        hasSearchLocation: !!searchLocation
+      });
       setIsLoading(false);
       return;
     }
@@ -202,22 +208,60 @@ export function SearchResultsMap({
           radiusCircleRef.current = null;
         }
 
-        // Add new radius circle with maximum visibility
+        // Add new radius circle with maximum visibility - try multiple approaches
         radiusCircleRef.current = new window.google.maps.Circle({
-          strokeColor: '#0000FF',  // Bright blue - highly visible
+          strokeColor: '#FF0000',  // Bright red - should be impossible to miss
           strokeOpacity: 1.0,      // Fully opaque stroke
-          strokeWeight: 8,         // Extra thick stroke
-          fillColor: '#0000FF',    // Bright blue fill
-          fillOpacity: 0.15,       // Light but visible fill
+          strokeWeight: 10,        // Very thick stroke
+          fillColor: '#FF0000',    // Red fill
+          fillOpacity: 0.3,        // More visible fill
           map: mapInstanceRef.current,
           center: location,
           radius: searchRadius * 1609.344, // Convert miles to meters
+          clickable: false,        // Ensure it doesn't interfere with map
+          zIndex: 1000,           // High z-index to ensure visibility
+        });
+        
+        // Force the circle to be visible
+        radiusCircleRef.current.setVisible(true);
+        
+        // Add debugging markers at circle edge to help diagnose visibility
+        const debugMarkers = [];
+        const circleCenter = location;
+        const radiusInDegrees = (searchRadius * 1609.344) / 111320; // Rough conversion to degrees
+        
+        // Create 4 markers at north, south, east, west edges of circle
+        const edgePositions = [
+          { lat: circleCenter.lat() + radiusInDegrees, lng: circleCenter.lng() }, // North
+          { lat: circleCenter.lat() - radiusInDegrees, lng: circleCenter.lng() }, // South
+          { lat: circleCenter.lat(), lng: circleCenter.lng() + radiusInDegrees }, // East
+          { lat: circleCenter.lat(), lng: circleCenter.lng() - radiusInDegrees }, // West
+        ];
+        
+        edgePositions.forEach((pos, index) => {
+          const marker = new window.google.maps.Marker({
+            position: pos,
+            map: mapInstanceRef.current,
+            title: `Debug Marker ${index + 1} - Circle Edge`,
+            icon: {
+              url: 'data:image/svg+xml;base64,' + btoa(`
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00FF00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="8"/>
+                </svg>
+              `),
+              scaledSize: new window.google.maps.Size(20, 20),
+              anchor: new window.google.maps.Point(10, 10)
+            }
+          });
+          debugMarkers.push(marker);
         });
         
         console.log('Radius circle created with:', {
           center: { lat: location.lat(), lng: location.lng() },
           radius: searchRadius * 1609.344,
-          radiusMiles: searchRadius
+          radiusMiles: searchRadius,
+          debugMarkersCreated: debugMarkers.length,
+          circleVisible: radiusCircleRef.current.getVisible()
         });
 
         // Ensure the entire circle is visible
@@ -233,7 +277,7 @@ export function SearchResultsMap({
             }
           });
 
-          // Ensure reasonable zoom limits with bias toward showing the full circle
+          // Ensure reasonable zoom limits and add zoom centering
           const listener = window.google.maps.event.addListenerOnce(mapInstanceRef.current, 'bounds_changed', () => {
             const zoom = mapInstanceRef.current.getZoom();
             console.log('Map zoom after fitting circle bounds:', zoom);
@@ -242,6 +286,17 @@ export function SearchResultsMap({
               console.log('Adjusted zoom to 13 to show full circle');
             } else if (zoom < 6) {
               mapInstanceRef.current.setZoom(6);
+            }
+            // Keep center marker centered
+            mapInstanceRef.current.setCenter(location);
+          });
+
+          // Add zoom event listener to keep center marker centered during zoom
+          window.google.maps.event.addListener(mapInstanceRef.current, 'zoom_changed', () => {
+            if (centerMarkerRef.current) {
+              const centerPos = centerMarkerRef.current.getPosition();
+              mapInstanceRef.current.setCenter(centerPos);
+              console.log('Recentered map on zoom change');
             }
           });
         } else {
@@ -291,7 +346,7 @@ export function SearchResultsMap({
       }
     });
 
-  }, [searchLocation]);
+  }, [searchLocation, mapLoaded, searchRadius]); // Added mapLoaded and searchRadius dependencies
 
 
   // Handle marker updates
