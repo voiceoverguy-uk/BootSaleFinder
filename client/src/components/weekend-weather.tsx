@@ -223,34 +223,6 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Saturday & Sunday Details */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Saturday Details */}
-              {saturdayWeather && (
-                <div className="bg-blue-50 rounded-lg p-4" data-testid="saturday-details">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-900">Saturday</h3>
-                    {getWeatherIcon(saturdayWeather.iconId)}
-                  </div>
-                  <div className="text-sm text-center">
-                    <span className="text-gray-600">See detailed hourly forecast below</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Sunday Details */}
-              {sundayWeather && (
-                <div className="bg-blue-50 rounded-lg p-4" data-testid="sunday-details">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-900">Sunday</h3>
-                    {getWeatherIcon(sundayWeather.iconId)}
-                  </div>
-                  <div className="text-sm text-center">
-                    <span className="text-gray-600">See detailed hourly forecast below</span>
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* Saturday and Sunday Morning Hours */}
             {hourlyWeather && hourlyWeather.hours.length > 0 && (
