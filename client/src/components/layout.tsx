@@ -67,7 +67,7 @@ export default function Layout({ children }: LayoutProps) {
                   <img 
                     src="/assets/carboot_logo_news_small-p24_1757958168745.png" 
                     alt="CarBootSale.com" 
-                    className="h-10 w-auto"
+                    className="h-12 w-auto"
                   />
                 </div>
               </Link>
