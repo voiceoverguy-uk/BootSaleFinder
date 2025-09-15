@@ -216,13 +216,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
       {/* Expanded Weather Details */}
       {isExpanded && (
         <Card className="mt-4 bg-white shadow-lg border-gray-200 max-h-96 overflow-y-auto" data-testid="expanded-weekend-weather">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold flex items-center">
-              <Cloud className="h-5 w-5 mr-2 text-blue-600" />
-              Weekend Weather Details - {location}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-6">
 
             {/* Saturday and Sunday Morning Hours */}
             {hourlyWeather && hourlyWeather.hours.length > 0 && (
