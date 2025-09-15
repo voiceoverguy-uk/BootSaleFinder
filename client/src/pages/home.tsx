@@ -257,7 +257,7 @@ export default function Home() {
               </Link>
             </div>
             
-            <div className="overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-8">
+            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-8 aspect-square">
               <img 
                 src="/assets/carboot_logo_1757959302151.png" 
                 alt="Car boot sale illustration" 
