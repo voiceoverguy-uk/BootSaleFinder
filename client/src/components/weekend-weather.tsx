@@ -268,16 +268,54 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         <Thermometer className="h-4 w-4 mr-2" />
                         Saturday 6am - 12pm
                       </h4>
-                      <div className="bg-blue-50 rounded-lg p-4">
-                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                          {hourlyWeather.hours.slice(0, 7).map((hour, index) => (
-                            <div key={`sat-${index}`} className="bg-white rounded-lg p-2 border border-gray-100 text-center" data-testid={`saturday-hour-${index}`}>
-                              <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
-                              <div className="flex justify-center mb-1">{getWeatherIcon(hour.iconId)}</div>
-                              <div className="text-xs font-semibold">{Math.round(hour.tempC)}°C</div>
-                              <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
-                            </div>
-                          ))}
+                      <div className="bg-slate-600 rounded-lg p-4 text-white">
+                        <div className="text-xs text-slate-300 mb-4 flex items-center">
+                          <span className="h-2 w-2 rounded-full bg-slate-400 mr-2"></span>
+                          HOURLY FORECAST
+                        </div>
+                        <div className="grid grid-cols-7 gap-3">
+                          {(() => {
+                            // Get Saturday morning hours (6am-12pm)
+                            const saturdayHours = hourlyWeather.hours.filter(hour => {
+                              const hourTime = new Date(hour.time);
+                              const dayOfWeek = hourTime.getDay(); // 0 = Sunday, 6 = Saturday
+                              const hourOfDay = hourTime.getHours();
+                              return dayOfWeek === 6 && hourOfDay >= 6 && hourOfDay <= 12;
+                            });
+                            
+                            // Create 7 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am
+                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11]; // 6.68 ≈ 6:41am
+                            
+                            return timeSlots.map((targetHour, index) => {
+                              if (targetHour === 6.68) {
+                                // Special sunrise slot
+                                return (
+                                  <div key="sunrise" className="text-center">
+                                    <div className="text-sm font-medium mb-2">06:41</div>
+                                    <div className="flex justify-center mb-2">
+                                      <Sun className="h-5 w-5 text-yellow-400" />
+                                    </div>
+                                    <div className="text-sm font-semibold">Sunrise</div>
+                                  </div>
+                                );
+                              }
+                              
+                              // Find weather data for this hour or use closest available
+                              const weatherData = saturdayHours.find(hour => new Date(hour.time).getHours() === Math.floor(targetHour)) 
+                                || saturdayHours[Math.min(index, saturdayHours.length - 1)]
+                                || hourlyWeather.hours[0]; // fallback
+                              
+                              const displayHour = String(Math.floor(targetHour)).padStart(2, '0');
+                              
+                              return (
+                                <div key={`sat-${index}`} className="text-center" data-testid={`saturday-hour-${index}`}>
+                                  <div className="text-sm font-medium mb-2">{displayHour}</div>
+                                  <div className="flex justify-center mb-2">{getWeatherIcon(weatherData.iconId)}</div>
+                                  <div className="text-sm font-semibold">{Math.round(weatherData.tempC)}°</div>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -288,16 +326,54 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
                         <Thermometer className="h-4 w-4 mr-2" />
                         Sunday 6am - 12pm
                       </h4>
-                      <div className="bg-blue-50 rounded-lg p-4">
-                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2">
-                          {hourlyWeather.hours.slice(7, 14).map((hour, index) => (
-                            <div key={`sun-${index}`} className="bg-white rounded-lg p-2 border border-gray-100 text-center" data-testid={`sunday-hour-${index}`}>
-                              <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
-                              <div className="flex justify-center mb-1">{getWeatherIcon(hour.iconId)}</div>
-                              <div className="text-xs font-semibold">{Math.round(hour.tempC)}°C</div>
-                              <div className="text-xs text-blue-600">{Math.min(100, Math.round((hour.precipitationChance || 0) * 100))}%</div>
-                            </div>
-                          ))}
+                      <div className="bg-slate-600 rounded-lg p-4 text-white">
+                        <div className="text-xs text-slate-300 mb-4 flex items-center">
+                          <span className="h-2 w-2 rounded-full bg-slate-400 mr-2"></span>
+                          HOURLY FORECAST
+                        </div>
+                        <div className="grid grid-cols-7 gap-3">
+                          {(() => {
+                            // Get Sunday morning hours (6am-12pm)
+                            const sundayHours = hourlyWeather.hours.filter(hour => {
+                              const hourTime = new Date(hour.time);
+                              const dayOfWeek = hourTime.getDay(); // 0 = Sunday, 6 = Saturday
+                              const hourOfDay = hourTime.getHours();
+                              return dayOfWeek === 0 && hourOfDay >= 6 && hourOfDay <= 12;
+                            });
+                            
+                            // Create 7 slots: 6am, 6:41am (sunrise), 7am, 8am, 9am, 10am, 11am
+                            const timeSlots = [6, 6.68, 7, 8, 9, 10, 11]; // 6.68 ≈ 6:41am
+                            
+                            return timeSlots.map((targetHour, index) => {
+                              if (targetHour === 6.68) {
+                                // Special sunrise slot
+                                return (
+                                  <div key="sunrise" className="text-center">
+                                    <div className="text-sm font-medium mb-2">06:41</div>
+                                    <div className="flex justify-center mb-2">
+                                      <Sun className="h-5 w-5 text-yellow-400" />
+                                    </div>
+                                    <div className="text-sm font-semibold">Sunrise</div>
+                                  </div>
+                                );
+                              }
+                              
+                              // Find weather data for this hour or use closest available
+                              const weatherData = sundayHours.find(hour => new Date(hour.time).getHours() === Math.floor(targetHour)) 
+                                || sundayHours[Math.min(index, sundayHours.length - 1)]
+                                || hourlyWeather.hours[0]; // fallback
+                              
+                              const displayHour = String(Math.floor(targetHour)).padStart(2, '0');
+                              
+                              return (
+                                <div key={`sun-${index}`} className="text-center" data-testid={`sunday-hour-${index}`}>
+                                  <div className="text-sm font-medium mb-2">{displayHour}</div>
+                                  <div className="flex justify-center mb-2">{getWeatherIcon(weatherData.iconId)}</div>
+                                  <div className="text-sm font-semibold">{Math.round(weatherData.tempC)}°</div>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
                     </div>
