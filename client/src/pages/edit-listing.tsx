@@ -3,7 +3,20 @@ import { useRoute, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Info } from "lucide-react";
+import { 
+  Loader2, 
+  Info, 
+  ChefHat, 
+  Glass, 
+  Table, 
+  Building, 
+  Dog, 
+  Accessibility, 
+  Trash2, 
+  Shield, 
+  Baby,
+  Toilet 
+} from "lucide-react";
 import { InsertCarBootSale, insertCarBootSaleSchema, CarBootSale } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -80,6 +93,15 @@ export default function EditListing() {
       petsAllowed: false,
       venueType: "outdoor",
       hasToilets: false,
+      // Facilities checklist fields
+      hasHotFood: false,
+      hasColdDrinks: false,
+      hasPicnicTables: false,
+      hasIndoorStalls: false,
+      hasDisabledAccess: false,
+      hasRubbishBins: false,
+      hasFirstAid: false,
+      hasKidsActivities: false,
       otherInfo: "",
       socialLink: "",
       images: [],
@@ -88,7 +110,8 @@ export default function EditListing() {
       organiserEmail: "",
       organiserPhone: "",
       showEmail: true,
-      showPhone: true
+      showPhone: true,
+      what3words: undefined
     }
   });
   
@@ -123,6 +146,15 @@ export default function EditListing() {
         petsAllowed: listing.petsAllowed || false,
         venueType: (listing.venueType as VenueType) || "outdoor",
         hasToilets: listing.hasToilets || false,
+        // Facilities checklist fields
+        hasHotFood: listing.hasHotFood || false,
+        hasColdDrinks: listing.hasColdDrinks || false,
+        hasPicnicTables: listing.hasPicnicTables || false,
+        hasIndoorStalls: listing.hasIndoorStalls || false,
+        hasDisabledAccess: listing.hasDisabledAccess || false,
+        hasRubbishBins: listing.hasRubbishBins || false,
+        hasFirstAid: listing.hasFirstAid || false,
+        hasKidsActivities: listing.hasKidsActivities || false,
         otherInfo: listing.otherInfo || "",
         socialLink: listing.socialLink || "",
         images: listing.images || [],
@@ -132,7 +164,7 @@ export default function EditListing() {
         organiserPhone: listing.organiserPhone || "",
         showEmail: listing.showEmail !== false,
         showPhone: listing.showPhone !== false,
-        what3words: listing.what3words || ""
+        what3words: listing.what3words || undefined
       });
     }
   }, [listing, form]);
@@ -213,7 +245,7 @@ export default function EditListing() {
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           <div className="p-6 md:p-8">
             <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-4">
-              List Your Car Boot Sale
+              Edit Listing
             </h1>
             <p className="text-gray-600 mb-6">
               Create a free listing for your car boot sale in just a few minutes. 
@@ -611,6 +643,216 @@ export default function EditListing() {
                       )}
                     />
                   </div>
+                </div>
+                
+                <Separator className="mt-6" />
+                
+                <h2 className="font-heading text-xl font-semibold text-gray-900 mt-6">
+                  Facilities Checklist
+                </h2>
+                <p className="text-gray-600 text-sm mb-4">
+                  Select all facilities available at your car boot sale to help visitors plan their visit
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="hasHotFood"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-hot-food"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <ChefHat className="h-5 w-5 text-orange-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Hot Food</FormLabel>
+                            <FormDescription className="text-xs">
+                              Hot meals, breakfast items
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasColdDrinks"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-cold-drinks"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Coffee className="h-5 w-5 text-blue-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Cold Drinks</FormLabel>
+                            <FormDescription className="text-xs">
+                              Soft drinks, water, cold beverages
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasPicnicTables"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-picnic-tables"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Table className="h-5 w-5 text-green-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Picnic Tables</FormLabel>
+                            <FormDescription className="text-xs">
+                              Seating areas for families
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasIndoorStalls"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-indoor-stalls"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Building className="h-5 w-5 text-purple-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Indoor Stalls</FormLabel>
+                            <FormDescription className="text-xs">
+                              Indoor stall spaces available
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="hasDisabledAccess"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-disabled-access"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Accessibility className="h-5 w-5 text-blue-600" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Disabled Access</FormLabel>
+                            <FormDescription className="text-xs">
+                              Wheelchair accessible facilities
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasRubbishBins"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-rubbish-bins"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Trash2 className="h-5 w-5 text-gray-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Rubbish Bins</FormLabel>
+                            <FormDescription className="text-xs">
+                              Waste disposal facilities
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasFirstAid"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-first-aid"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Shield className="h-5 w-5 text-red-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">First Aid</FormLabel>
+                            <FormDescription className="text-xs">
+                              First aid station available
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="hasKidsActivities"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-3 border rounded-lg hover:bg-gray-50">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="checkbox-kids-activities"
+                          />
+                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          <Baby className="h-5 w-5 text-yellow-500" />
+                          <div className="space-y-1 leading-none">
+                            <FormLabel className="text-sm font-medium">Kids Activities</FormLabel>
+                            <FormDescription className="text-xs">
+                              Activities and entertainment for children
+                            </FormDescription>
+                          </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                 </div>
                 
                 <div className="mt-6">

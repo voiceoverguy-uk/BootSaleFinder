@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { 
   Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
-  Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle, Megaphone
+  Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle, Megaphone,
+  ChefHat, Table, Heart, Accessibility, Trash2, Shield, Baby, Glass, Toilet
 } from "lucide-react";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { ComprehensiveWeatherForecast } from "@/components/comprehensive-weather-forecast";
@@ -348,6 +349,52 @@ export default function ListingDetail() {
                     )}
                   </div>
                 </div>
+                
+                {/* Facilities Checklist Display */}
+                {(() => {
+                  // Check if any facilities are available - all 10 facilities
+                  const facilities = [
+                    { key: 'hasToilets', label: 'Toilets', icon: Toilet, color: 'text-blue-500' },
+                    { key: 'hasHotFood', label: 'Hot Food', icon: ChefHat, color: 'text-orange-500' },
+                    { key: 'hasColdDrinks', label: 'Cold Drinks', icon: Glass, color: 'text-cyan-500' },
+                    { key: 'hasPicnicTables', label: 'Picnic Tables', icon: Table, color: 'text-green-500' },
+                    { key: 'hasIndoorStalls', label: 'Indoor Stalls', icon: Building, color: 'text-purple-500' },
+                    { key: 'petsAllowed', label: 'Dogs Allowed', icon: Dog, color: 'text-pink-500' },
+                    { key: 'hasDisabledAccess', label: 'Disabled Access', icon: Accessibility, color: 'text-indigo-600' },
+                    { key: 'hasRubbishBins', label: 'Rubbish Bins', icon: Trash2, color: 'text-gray-500' },
+                    { key: 'hasFirstAid', label: 'First Aid', icon: Shield, color: 'text-red-500' },
+                    { key: 'hasKidsActivities', label: 'Kids Activities', icon: Baby, color: 'text-yellow-500' }
+                  ];
+                  
+                  const availableFacilities = facilities.filter(facility => 
+                    sale[facility.key as keyof typeof sale] === true
+                  );
+                  
+                  if (availableFacilities.length === 0) return null;
+                  
+                  return (
+                    <div className="mb-8">
+                      <h2 className="font-heading text-lg font-semibold mb-4">Available Facilities</h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {availableFacilities.map(facility => {
+                          const IconComponent = facility.icon;
+                          return (
+                            <div 
+                              key={facility.key}
+                              className="flex flex-col items-center justify-center p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
+                              data-testid={`facility-${facility.key}`}
+                            >
+                              <IconComponent className={`h-6 w-6 mb-2 ${facility.color}`} />
+                              <span className="text-xs text-center text-gray-700 font-medium">
+                                {facility.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
                 
                 {/* Additional Info is now in the grid above */}
                 

@@ -42,6 +42,15 @@ export const carBootSales = pgTable("car_boot_sales", {
   petsAllowed: boolean("pets_allowed").default(false),
   venueType: text("venue_type").default("outdoor"), // indoor, outdoor, both
   hasToilets: boolean("has_toilets").default(false),
+  // Facilities checklist fields
+  hasHotFood: boolean("has_hot_food").default(false),
+  hasColdDrinks: boolean("has_cold_drinks").default(false),
+  hasPicnicTables: boolean("has_picnic_tables").default(false),
+  hasIndoorStalls: boolean("has_indoor_stalls").default(false),
+  hasDisabledAccess: boolean("has_disabled_access").default(false),
+  hasRubbishBins: boolean("has_rubbish_bins").default(false),
+  hasFirstAid: boolean("has_first_aid").default(false),
+  hasKidsActivities: boolean("has_kids_activities").default(false),
   otherInfo: text("other_info"),
   socialLink: text("social_link"),
   // Image storage - array of URLs
@@ -109,15 +118,27 @@ export const insertCarBootSaleSchema = createInsertSchema(carBootSales).omit({
   petsAllowed: z.boolean().default(false).optional(),
   venueType: z.enum(['indoor', 'outdoor', 'both']).default('outdoor').optional(),
   hasToilets: z.boolean().default(false).optional(),
+  // Facilities checklist validation
+  hasHotFood: z.boolean().default(false).optional(),
+  hasColdDrinks: z.boolean().default(false).optional(),
+  hasPicnicTables: z.boolean().default(false).optional(),
+  hasIndoorStalls: z.boolean().default(false).optional(),
+  hasDisabledAccess: z.boolean().default(false).optional(),
+  hasRubbishBins: z.boolean().default(false).optional(),
+  hasFirstAid: z.boolean().default(false).optional(),
+  hasKidsActivities: z.boolean().default(false).optional(),
   otherInfo: z.string().optional(),
   socialLink: z.string().optional(),
   images: z.array(z.string()).default([]).optional(),
   isPremium: z.boolean().default(false).optional(),
   showEmail: z.boolean().default(true).optional(),
   showPhone: z.boolean().default(true).optional(),
-  what3words: z.string().regex(/^\/\/\/[a-zA-Z]+\.[a-zA-Z]+\.[a-zA-Z]+$/, {
-    message: "Must be a valid What3Words format (e.g. ///apple.table.sofa)"
-  }).optional(),
+  what3words: z.string()
+    .transform(s => s.trim() || undefined)
+    .refine(s => !s || /^\/\/\/[a-zA-Z]+\.[a-zA-Z]+\.[a-zA-Z]+$/i.test(s), {
+      message: "Must be a valid What3Words format (e.g. ///apple.table.sofa)"
+    })
+    .optional(),
   eventAnnouncement: z.string().max(1000, {
     message: "Event announcement must be less than 1000 characters"
   }).optional(),
