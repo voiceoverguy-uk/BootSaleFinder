@@ -1,6 +1,5 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import fs from "fs";
 
 interface WeatherKitConfig {
   teamId: string;
@@ -101,20 +100,17 @@ export class WeatherKitService {
   }
 
   private loadPrivateKey(privateKeyEnv: string): crypto.KeyObject {
+    if (!privateKeyEnv || privateKeyEnv.trim().length === 0) {
+      throw new Error(
+        "WEATHERKIT_PRIVATE_KEY environment variable is required and cannot be empty. " +
+        "Please set it to a valid ES256 private key in PEM format or base64-encoded PEM format."
+      );
+    }
+
     try {
       let keyContent = privateKeyEnv.trim();
       
       console.log("WeatherKit key loading - input type:", typeof keyContent, "length:", keyContent.length);
-      
-      // If the environment variable seems invalid (too short), check for attached P8 file
-      if (keyContent.length < 100) {
-        console.log("WeatherKit: Environment variable seems invalid, checking for attached P8 file");
-        const attachedKeyPath = "attached_assets/AuthKey_QFAABF48P3_1757901326929.p8";
-        if (fs.existsSync(attachedKeyPath)) {
-          console.log("WeatherKit: Found attached P8 file, using it instead");
-          keyContent = fs.readFileSync(attachedKeyPath, 'utf8').trim();
-        }
-      }
       
       // Normalize escape sequences
       keyContent = keyContent.replace(/\\n/g, '\n').replace(/\r\n?/g, '\n');
@@ -128,17 +124,7 @@ export class WeatherKitService {
         });
       }
       
-      // Case 2: File path to P8 file
-      if (keyContent.length < 200 && fs.existsSync(keyContent)) {
-        console.log("WeatherKit: Loading from file path");
-        const fileContent = fs.readFileSync(keyContent, 'utf8');
-        return crypto.createPrivateKey({
-          key: fileContent,
-          format: 'pem'
-        });
-      }
-      
-      // Case 3: Base64 encoded key (common for environment variables)
+      // Case 2: Base64 encoded key (common for environment variables)
       try {
         // Try to decode as base64 first
         const decoded = Buffer.from(keyContent, 'base64').toString('utf8');
@@ -209,7 +195,8 @@ export class WeatherKitService {
       
       throw new Error(
         `Failed to load WeatherKit private key: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
-        `Please ensure WEATHERKIT_PRIVATE_KEY contains a valid ES256 private key in PEM format, base64-encoded PEM, or file path to a .p8 file.`
+        `Please ensure WEATHERKIT_PRIVATE_KEY environment variable contains a valid ES256 private key in PEM format or base64-encoded PEM format. ` +
+        `Do not store private keys in files within the repository for security reasons.`
       );
     }
   }

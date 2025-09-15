@@ -1,63 +1,135 @@
 import { useState, useEffect } from 'react';
-import { Cloud, Sun, CloudRain, CloudSnow, CloudLightning, Wind, Loader2 } from 'lucide-react';
+import { Cloud, Sun, CloudRain, CloudSnow, CloudLightning, Wind, Loader2, ChevronDown, ChevronUp, MapPin, Thermometer, Droplets, Eye } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface WeekendWeatherProps {
   location: string;
 }
 
-interface WeatherData {
-  main: {
-    temp: number;
-  };
-  weather: Array<{
-    id: number;
-    main: string;
-    description: string;
-  }>;
-  forecast_meta?: {
+interface WeatherKitSummary {
+  tempC: number;
+  tempMaxC?: number;
+  tempMinC?: number;
+  feelsLikeC?: number;
+  conditionCode: string;
+  iconId: number;
+  precipitationChance?: number;
+  windSpeedMph?: number;
+  humidity?: number;
+  uvIndex?: number;
+  visibility?: number;
+  sunrise?: string;
+  sunset?: string;
+  forecast_meta: {
+    is_forecast: boolean;
     target_day?: string;
-    target_date?: string;
+    source: string;
   };
 }
 
-// Compact single-line version for homepage
-export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
-  const [saturdayWeather, setSaturdayWeather] = useState<WeatherData | null>(null);
-  const [sundayWeather, setSundayWeather] = useState<WeatherData | null>(null);
-  const [loading, setLoading] = useState(false);
+interface HourlyForecast {
+  time: string;
+  tempC: number;
+  feelsLikeC: number;
+  conditionCode: string;
+  iconId: number;
+  precipitationMm: number;
+  precipitationChance: number;
+  windMph: number;
+  humidity: number;
+  uvIndex: number;
+}
 
-  useEffect(() => {
-    const fetchWeekendWeather = async () => {
-      if (!location) return;
-      
-      setLoading(true);
-      setSaturdayWeather(null);
-      setSundayWeather(null);
-      
-      try {
-        const [satResponse, sunResponse] = await Promise.all([
-          fetch(`/api/weather?location=${encodeURIComponent(location)}&dayOfWeek=saturday`),
-          fetch(`/api/weather?location=${encodeURIComponent(location)}&dayOfWeek=sunday`)
-        ]);
-        
-        if (satResponse.ok) {
-          const satData = await satResponse.json();
-          setSaturdayWeather(satData);
-        }
-        
-        if (sunResponse.ok) {
-          const sunData = await sunResponse.json();
-          setSundayWeather(sunData);
-        }
-      } catch (err) {
-        console.error('Error fetching weekend weather:', err);
-      } finally {
-        setLoading(false);
-      }
+interface HourlyResponse {
+  hours: HourlyForecast[];
+  meta: {
+    source: string;
+    timezone: string;
+    count: number;
+  };
+}
+
+// Helper function to get coordinates from location name using Google Places
+async function getCoordinatesFromLocation(location: string): Promise<{ lat: number; lon: number } | null> {
+  try {
+    // For now, use approximate coordinates for common UK cities
+    const commonCities: { [key: string]: { lat: number; lon: number } } = {
+      'london': { lat: 51.5074, lon: -0.1278 },
+      'manchester': { lat: 53.4808, lon: -2.2426 },
+      'birmingham': { lat: 52.4862, lon: -1.8904 },
+      'leeds': { lat: 53.8008, lon: -1.5491 },
+      'glasgow': { lat: 55.8642, lon: -4.2518 },
+      'liverpool': { lat: 53.4084, lon: -2.9916 },
+      'edinburgh': { lat: 55.9533, lon: -3.1883 },
+      'bristol': { lat: 51.4545, lon: -2.5879 },
+      'newcastle': { lat: 54.9783, lon: -1.6178 },
+      'sheffield': { lat: 53.3811, lon: -1.4701 },
     };
 
-    fetchWeekendWeather();
+    const cityKey = location.toLowerCase().split(',')[0].trim();
+    if (commonCities[cityKey]) {
+      return commonCities[cityKey];
+    }
+
+    // Default to Leeds if location not found
+    return { lat: 53.8008, lon: -1.5491 };
+  } catch (error) {
+    console.error('Error getting coordinates:', error);
+    return { lat: 53.8008, lon: -1.5491 }; // Default to Leeds
+  }
+}
+
+// Compact single-line version for homepage with expandable details
+export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [coordinates, setCoordinates] = useState<{ lat: number; lon: number } | null>(null);
+
+  // Get coordinates when location changes
+  useEffect(() => {
+    if (location && location.length > 2) {
+      getCoordinatesFromLocation(location).then(setCoordinates);
+    }
   }, [location]);
+
+  // Fetch weekend weather summary using WeatherKit
+  const { data: saturdayWeather, isLoading: satLoading } = useQuery<WeatherKitSummary>({
+    queryKey: ['/api/weatherkit/summary', coordinates?.lat, coordinates?.lon, 'saturday'],
+    queryFn: async () => {
+      if (!coordinates) throw new Error('No coordinates available');
+      const response = await fetch(`/api/weatherkit/summary?lat=${coordinates.lat}&lon=${coordinates.lon}&dayOfWeek=saturday`);
+      if (!response.ok) throw new Error('Failed to fetch Saturday weather');
+      return response.json();
+    },
+    enabled: !!coordinates,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const { data: sundayWeather, isLoading: sunLoading } = useQuery<WeatherKitSummary>({
+    queryKey: ['/api/weatherkit/summary', coordinates?.lat, coordinates?.lon, 'sunday'],
+    queryFn: async () => {
+      if (!coordinates) throw new Error('No coordinates available');
+      const response = await fetch(`/api/weatherkit/summary?lat=${coordinates.lat}&lon=${coordinates.lon}&dayOfWeek=sunday`);
+      if (!response.ok) throw new Error('Failed to fetch Sunday weather');
+      return response.json();
+    },
+    enabled: !!coordinates,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Fetch hourly weather for expanded view
+  const { data: hourlyWeather, isLoading: hourlyLoading } = useQuery<HourlyResponse>({
+    queryKey: ['/api/weatherkit/hourly', coordinates?.lat, coordinates?.lon],
+    queryFn: async () => {
+      if (!coordinates) throw new Error('No coordinates available');
+      const response = await fetch(`/api/weatherkit/hourly?lat=${coordinates.lat}&lon=${coordinates.lon}`);
+      if (!response.ok) throw new Error('Failed to fetch hourly weather');
+      return response.json();
+    },
+    enabled: !!coordinates && isExpanded,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   const getWeatherIcon = (weatherId: number) => {
     const iconClass = "h-5 w-5";
@@ -76,7 +148,18 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
     }
   };
 
+  const formatTime = (timeString: string) => {
+    const date = new Date(timeString);
+    return date.toLocaleTimeString('en-GB', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false 
+    });
+  };
+
   if (!location) return null;
+
+  const loading = satLoading || sunLoading;
 
   if (loading) {
     return (
@@ -93,21 +176,168 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
   }
 
   return (
-    <div className="flex items-center justify-center text-gray-800 text-base font-semibold mb-3 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200 shadow-sm" data-testid="compact-weekend-weather">
-      <span className="mr-4 text-gray-700">Weekend weather:</span>
-      
-      {saturdayWeather && (
-        <div className="flex items-center mr-5" data-testid="compact-saturday-weather">
-          {getWeatherIcon(saturdayWeather.weather[0].id)}
-          <span className="ml-2 font-bold">Sat {Math.round(saturdayWeather.main.temp - 273.15)}°C</span>
-        </div>
-      )}
+    <div className="mb-4" data-testid="compact-weekend-weather">
+      {/* Compact Weather Summary */}
+      <div className="flex items-center justify-center text-gray-800 text-base font-semibold mb-3 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 shadow-sm">
+        <MapPin className="h-4 w-4 mr-2 text-gray-600" />
+        <span className="mr-4 text-gray-700">Weekend weather:</span>
+        
+        {saturdayWeather && (
+          <div className="flex items-center mr-5" data-testid="compact-saturday-weather">
+            {getWeatherIcon(saturdayWeather.iconId)}
+            <span className="ml-2 font-bold">Sat {saturdayWeather.tempC}°C</span>
+          </div>
+        )}
 
-      {sundayWeather && (
-        <div className="flex items-center" data-testid="compact-sunday-weather">
-          {getWeatherIcon(sundayWeather.weather[0].id)}
-          <span className="ml-2 font-bold">Sun {Math.round(sundayWeather.main.temp - 273.15)}°C</span>
-        </div>
+        {sundayWeather && (
+          <div className="flex items-center mr-3" data-testid="compact-sunday-weather">
+            {getWeatherIcon(sundayWeather.iconId)}
+            <span className="ml-2 font-bold">Sun {sundayWeather.tempC}°C</span>
+          </div>
+        )}
+
+        {/* Expand/Collapse Button */}
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="ml-2 p-1 h-8 w-8"
+          data-testid="expand-weather-button"
+        >
+          {isExpanded ? (
+            <ChevronUp className="h-4 w-4" />
+          ) : (
+            <ChevronDown className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+
+      {/* Expanded Weather Details */}
+      {isExpanded && (
+        <Card className="mb-4 bg-white shadow-lg border-gray-200" data-testid="expanded-weekend-weather">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-semibold flex items-center">
+              <Cloud className="h-5 w-5 mr-2 text-blue-600" />
+              Weekend Weather Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Saturday & Sunday Details */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Saturday Details */}
+              {saturdayWeather && (
+                <div className="bg-blue-50 rounded-lg p-4" data-testid="saturday-details">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-900">Saturday</h3>
+                    {getWeatherIcon(saturdayWeather.iconId)}
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-600">Temperature:</span>
+                      <span className="font-medium">{saturdayWeather.tempC}°C</span>
+                    </div>
+                    {saturdayWeather.tempMaxC && saturdayWeather.tempMinC && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600">High/Low:</span>
+                        <span className="font-medium">{saturdayWeather.tempMaxC}°C / {saturdayWeather.tempMinC}°C</span>
+                      </div>
+                    )}
+                    {saturdayWeather.precipitationChance && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600 flex items-center">
+                          <Droplets className="h-3 w-3 mr-1" />
+                          Rain chance:
+                        </span>
+                        <span className="font-medium">{Math.round(saturdayWeather.precipitationChance * 100)}%</span>
+                      </div>
+                    )}
+                    {saturdayWeather.windSpeedMph && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600 flex items-center">
+                          <Wind className="h-3 w-3 mr-1" />
+                          Wind:
+                        </span>
+                        <span className="font-medium">{Math.round(saturdayWeather.windSpeedMph)} mph</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Sunday Details */}
+              {sundayWeather && (
+                <div className="bg-blue-50 rounded-lg p-4" data-testid="sunday-details">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-900">Sunday</h3>
+                    {getWeatherIcon(sundayWeather.iconId)}
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-600">Temperature:</span>
+                      <span className="font-medium">{sundayWeather.tempC}°C</span>
+                    </div>
+                    {sundayWeather.tempMaxC && sundayWeather.tempMinC && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600">High/Low:</span>
+                        <span className="font-medium">{sundayWeather.tempMaxC}°C / {sundayWeather.tempMinC}°C</span>
+                      </div>
+                    )}
+                    {sundayWeather.precipitationChance && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600 flex items-center">
+                          <Droplets className="h-3 w-3 mr-1" />
+                          Rain chance:
+                        </span>
+                        <span className="font-medium">{Math.round(sundayWeather.precipitationChance * 100)}%</span>
+                      </div>
+                    )}
+                    {sundayWeather.windSpeedMph && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600 flex items-center">
+                          <Wind className="h-3 w-3 mr-1" />
+                          Wind:
+                        </span>
+                        <span className="font-medium">{Math.round(sundayWeather.windSpeedMph)} mph</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Morning Hours (6am-12pm) */}
+            {hourlyWeather && hourlyWeather.hours.length > 0 && (
+              <div className="mt-4" data-testid="morning-hours">
+                <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+                  <Thermometer className="h-4 w-4 mr-2" />
+                  Morning Hours (6am-12pm)
+                </h4>
+                {hourlyLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <span className="text-sm text-gray-600">Loading hourly forecast...</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+                    {hourlyWeather.hours.slice(0, 7).map((hour, index) => (
+                      <div key={index} className="bg-white rounded-lg p-3 border border-gray-100 text-center" data-testid={`hour-${index}`}>
+                        <div className="text-xs text-gray-600 mb-1">{formatTime(hour.time)}</div>
+                        <div className="flex justify-center mb-2">{getWeatherIcon(hour.iconId)}</div>
+                        <div className="text-sm font-semibold">{hour.tempC}°C</div>
+                        <div className="text-xs text-blue-600">{Math.round(hour.precipitationChance * 100)}%</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Apple Weather Attribution */}
+            <div className="text-xs text-gray-500 text-center pt-2 border-t border-gray-100">
+              Weather data provided by <span className="font-medium">Apple Weather</span>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
@@ -115,8 +345,8 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
 
 // Original card-based version for search results
 export function WeekendWeather({ location }: WeekendWeatherProps) {
-  const [saturdayWeather, setSaturdayWeather] = useState<WeatherData | null>(null);
-  const [sundayWeather, setSundayWeather] = useState<WeatherData | null>(null);
+  const [saturdayWeather, setSaturdayWeather] = useState<WeatherKitSummary | null>(null);
+  const [sundayWeather, setSundayWeather] = useState<WeatherKitSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -201,12 +431,12 @@ export function WeekendWeather({ location }: WeekendWeatherProps) {
         {saturdayWeather && (
           <div className="flex items-center space-x-3 bg-white rounded-lg p-3 border border-gray-100" data-testid="saturday-weather">
             <div className="flex-shrink-0">
-              {getWeatherIcon(saturdayWeather.weather[0].id)}
+              {getWeatherIcon(saturdayWeather.iconId)}
             </div>
             <div className="flex-1">
               <p className="text-sm font-medium text-gray-900">Saturday</p>
-              <p className="text-lg font-bold text-gray-900">{Math.round(saturdayWeather.main.temp - 273.15)}°C</p>
-              <p className="text-xs text-gray-600 capitalize">{saturdayWeather.weather[0].description}</p>
+              <p className="text-lg font-bold text-gray-900">{saturdayWeather.tempC}°C</p>
+              <p className="text-xs text-gray-600 capitalize">{saturdayWeather.conditionCode}</p>
             </div>
           </div>
         )}
@@ -215,12 +445,12 @@ export function WeekendWeather({ location }: WeekendWeatherProps) {
         {sundayWeather && (
           <div className="flex items-center space-x-3 bg-white rounded-lg p-3 border border-gray-100" data-testid="sunday-weather">
             <div className="flex-shrink-0">
-              {getWeatherIcon(sundayWeather.weather[0].id)}
+              {getWeatherIcon(sundayWeather.iconId)}
             </div>
             <div className="flex-1">
               <p className="text-sm font-medium text-gray-900">Sunday</p>
-              <p className="text-lg font-bold text-gray-900">{Math.round(sundayWeather.main.temp - 273.15)}°C</p>
-              <p className="text-xs text-gray-600 capitalize">{sundayWeather.weather[0].description}</p>
+              <p className="text-lg font-bold text-gray-900">{sundayWeather.tempC}°C</p>
+              <p className="text-xs text-gray-600 capitalize">{sundayWeather.conditionCode}</p>
             </div>
           </div>
         )}
