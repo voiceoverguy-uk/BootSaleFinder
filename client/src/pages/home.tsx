@@ -9,6 +9,7 @@ import Layout from "@/components/layout";
 import { CarBootSale } from "@shared/schema";
 import { LiveSearch } from "@/components/live-search";
 import { CompactWeekendWeather } from "@/components/weekend-weather";
+import bannerImage from "@assets/25 a year_1757943421397.png";
 
 export default function Home() {
   const [searchLocation, setSearchLocation] = useState('');
@@ -107,11 +108,11 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
             <div className="grid md:grid-cols-2">
-              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800&q=90')" }}></div>
+              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: `url(${bannerImage})` }}></div>
               
               <div className="p-10 md:p-12 flex flex-col justify-center">
-                <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Host your car boot sale</h2>
-                <p className="text-gray-600 mb-8 text-lg">Create a free listing and promote your car boot sale to thousands of potential visitors in your area.</p>
+                <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Promote Your Car Boot Sale – All Year, Just £25</h2>
+                <p className="text-gray-600 mb-8 text-lg">One simple annual fee gets you everything you need to promote your events successfully. That's less than a pub lunch – incredible value for a full year of unlimited listings with no booking fees or commissions.</p>
                 
                 <div className="space-y-5 mb-8">
                   <div className="flex items-start">
@@ -120,7 +121,7 @@ export default function Home() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
                     </div>
-                    <span className="text-gray-800">Create one free listing each week</span>
+                    <span className="text-gray-800">One simple annual fee: £25</span>
                   </div>
                   <div className="flex items-start">
                     <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
@@ -128,7 +129,7 @@ export default function Home() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
                     </div>
-                    <span className="text-gray-800">Reach thousands of potential visitors</span>
+                    <span className="text-gray-800">List unlimited events for 12 months</span>
                   </div>
                   <div className="flex items-start">
                     <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
@@ -136,13 +137,29 @@ export default function Home() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
                     </div>
-                    <span className="text-gray-800">Get automatic event reminders by email</span>
+                    <span className="text-gray-800">No booking fees, no commission</span>
+                  </div>
+                  <div className="flex items-start">
+                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                    <span className="text-gray-800">Reach thousands of local visitors</span>
+                  </div>
+                  <div className="flex items-start">
+                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                    <span className="text-gray-800">Get automatic email reminders for your events</span>
                   </div>
                 </div>
                   
                 <Link href="/list-sale">
                   <Button className="w-full py-6 bg-primary hover:bg-primary/90 text-lg rounded-xl font-medium">
-                    Create Your Listing
+                    Start for £25 a Year
                   </Button>
                 </Link>
               </div>
