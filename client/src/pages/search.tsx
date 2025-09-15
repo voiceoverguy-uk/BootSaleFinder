@@ -6,6 +6,7 @@ import Layout from "@/components/layout";
 import SearchForm from "@/components/search-form";
 import ListingCard from "@/components/listing-card";
 import { SearchResultsMap } from "@/components/search-results-map";
+import { CompactWeekendWeather } from "@/components/weekend-weather";
 import { CarBootSale } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,9 @@ export default function SearchResults() {
   const searchRadius = query.get("radius") || "10";
   const searchDay = query.get("dayOfWeek") || "";
   const searchDate = query.get("date") || "";
+  
+  // Clean up location display by removing ", UK" suffix
+  const displayLocation = searchLocation.replace(/, UK$/i, '').replace(/, United Kingdom$/i, '');
   
   // Query for search results
   const { data: results, isLoading, error } = useQuery<CarBootSale[]>({
@@ -77,7 +81,7 @@ export default function SearchResults() {
             <div className="mb-6">
               <h1 className="font-heading text-2xl md:text-3xl font-bold mb-2">
                 {searchLocation 
-                  ? `Car Boot Sales near ${searchLocation}`
+                  ? `Car Boot Sales near ${displayLocation}`
                   : "All Car Boot Sales"
                 }
               </h1>
@@ -87,7 +91,7 @@ export default function SearchResults() {
                 <div className="flex flex-wrap gap-2 mb-4">
                   {searchLocation && (
                     <Badge variant="secondary" className="text-sm">
-                      Location: {searchLocation}
+                      Location: {displayLocation}
                     </Badge>
                   )}
                   {searchRadius && (
@@ -105,6 +109,13 @@ export default function SearchResults() {
                       Date: {new Date(searchDate).toLocaleDateString()}
                     </Badge>
                   )}
+                </div>
+              )}
+              
+              {/* Weekend Weather */}
+              {searchLocation && (
+                <div className="mb-4">
+                  <CompactWeekendWeather location={searchLocation} />
                 </div>
               )}
               
