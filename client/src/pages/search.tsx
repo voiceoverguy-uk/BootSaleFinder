@@ -6,7 +6,7 @@ import Layout from "@/components/layout";
 import SearchForm from "@/components/search-form";
 import ListingCard from "@/components/listing-card";
 import { SearchResultsMap } from "@/components/search-results-map";
-import { SearchWeatherCard } from "@/components/search-weather-card";
+import { CompactWeekendWeather } from "@/components/weekend-weather";
 import { CarBootSale } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,7 +104,7 @@ export default function SearchResults() {
               
               {/* Weekend Weather */}
               {searchLocation && (
-                <SearchWeatherCard location={searchLocation} />
+                <CompactWeekendWeather location={searchLocation} />
               )}
               
               {/* Results count */}
