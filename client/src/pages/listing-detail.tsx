@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { 
   Loader2, MapPin, Car, Truck, ParkingMeter, Clock, Phone, Mail,
-  Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle
+  Coffee, Dog, Building, Info, Facebook, Instagram, AlertCircle, Megaphone
 } from "lucide-react";
+import { PhotoGallery } from "@/components/photo-gallery";
 import { ComprehensiveWeatherForecast } from "@/components/comprehensive-weather-forecast";
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { GoogleMap } from "@/components/google-map";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,23 +70,27 @@ export default function ListingDetail() {
         ) : sale ? (
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-              {/* Header with image and map side by side */}
+              {/* Header with photo gallery and map side by side */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                {/* Main image - preserve aspect ratio without cropping */}
-                <div className="md:col-span-3 bg-gray-100 relative flex items-center justify-center overflow-hidden">
-                  <img 
-                    src={sale.images && sale.images.length > 0 
-                      ? sale.images[0] 
-                      : "/car-boot-sale.jpg"} 
-                    alt={sale.name} 
-                    className="max-w-full max-h-[500px] object-contain" 
+                {/* Photo Gallery */}
+                <div className="md:col-span-3 relative">
+                  <PhotoGallery
+                    images={sale.images && sale.images.length > 0 
+                      ? sale.images 
+                      : ["/car-boot-sale.jpg"]}
+                    alt={sale.name}
+                    className="h-[400px] md:h-[500px]"
+                    showThumbnails={true}
+                    showCounter={true}
+                    enableLightbox={true}
+                    aspectRatio="auto"
                   />
-                  <div className="absolute top-4 left-4 flex flex-col gap-2">
-                    <Badge className="bg-primary text-white text-sm px-3 py-1">
+                  <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
+                    <Badge className="bg-primary text-white text-sm px-3 py-1 pointer-events-auto">
                       {capitalizeFirstLetter(sale.dayOfWeek)}
                     </Badge>
                     {sale.isPremium && (
-                      <Badge className="bg-amber-500 text-white text-sm px-3 py-1">
+                      <Badge className="bg-amber-500 text-white text-sm px-3 py-1 pointer-events-auto">
                         Premium
                       </Badge>
                     )}
@@ -92,13 +98,13 @@ export default function ListingDetail() {
                       const weekendStatus = getWeekendStatus(sale.dayOfWeek);
                       if (weekendStatus.status === 'happening-this-weekend') {
                         return (
-                          <Badge className="bg-green-600 text-white text-sm px-3 py-1 font-medium" data-testid="badge-weekend-status">
+                          <Badge className="bg-green-600 text-white text-sm px-3 py-1 font-medium pointer-events-auto" data-testid="badge-weekend-status">
                             {weekendStatus.emoji} {weekendStatus.message}
                           </Badge>
                         );
                       } else if (weekendStatus.status === 'next-weekend') {
                         return (
-                          <Badge className="bg-gray-500 text-white text-sm px-3 py-1" data-testid="badge-weekend-status">
+                          <Badge className="bg-gray-500 text-white text-sm px-3 py-1 pointer-events-auto" data-testid="badge-weekend-status">
                             {weekendStatus.emoji} {weekendStatus.message}
                           </Badge>
                         );
@@ -165,20 +171,6 @@ export default function ListingDetail() {
                 </div>
               </div>
               
-              {/* Show gallery if there are multiple images */}
-              {sale.images && sale.images.length > 1 && (
-                <div className="p-4 bg-gray-100">
-                  <h3 className="font-heading text-sm font-medium mb-2 text-gray-700">More Photos</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                    {sale.images.slice(1).map((image, i) => (
-                      <div key={i} className="h-24 w-full rounded overflow-hidden">
-                        <img src={image} alt={`${sale.name} photo ${i+2}`} className="h-full w-full object-cover" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
               {/* Content */}
               <div className="p-6 md:p-8">
                 <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-3">
@@ -197,6 +189,27 @@ export default function ListingDetail() {
                   </a>
                 </div>
                 
+                {/* Event Announcement from Organiser */}
+                {sale.eventAnnouncement && sale.eventAnnouncement.trim() && (
+                  <div className="mb-6 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg shadow-sm overflow-hidden">
+                    <div className="p-6">
+                      <div className="flex items-start">
+                        <div className="flex-shrink-0">
+                          <Megaphone className="h-6 w-6 text-amber-600" data-testid="icon-announcement" />
+                        </div>
+                        <div className="ml-4 flex-1">
+                          <div className="flex items-center mb-2">
+                            <h3 className="text-lg font-semibold text-amber-800">Notice from Organiser</h3>
+                          </div>
+                          <div className="text-amber-700 leading-relaxed whitespace-pre-wrap" data-testid="text-announcement-content">
+                            {sale.eventAnnouncement}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
                 {/* Comprehensive Weather Forecast */}
                 {sale.location && sale.dayOfWeek && (
                   <div className="mb-6">
@@ -208,6 +221,11 @@ export default function ListingDetail() {
                     />
                   </div>
                 )}
+                
+                {/* Add to Calendar Component */}
+                <div className="mb-6">
+                  <AddToCalendar sale={sale} />
+                </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>

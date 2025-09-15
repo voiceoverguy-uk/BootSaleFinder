@@ -989,11 +989,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Clean up expired cache entries periodically (every 100th request)
       if (Math.random() < 0.01) {
-        for (const [key, value] of geocodeCache.entries()) {
+        Array.from(geocodeCache.entries()).forEach(([key, value]) => {
           if ((now - value.cached_at) >= GEOCODE_CACHE_TTL) {
             geocodeCache.delete(key);
           }
-        }
+        });
       }
       
       const coordinates = {

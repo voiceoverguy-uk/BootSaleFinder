@@ -33,6 +33,7 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -83,6 +84,7 @@ export default function EditListing() {
       socialLink: "",
       images: [],
       isPremium: false,
+      eventAnnouncement: "",
       organiserEmail: "",
       organiserPhone: "",
       showEmail: true,
@@ -125,6 +127,7 @@ export default function EditListing() {
         socialLink: listing.socialLink || "",
         images: listing.images || [],
         isPremium: listing.isPremium || false,
+        eventAnnouncement: listing.eventAnnouncement || "",
         organiserEmail: listing.organiserEmail || "",
         organiserPhone: listing.organiserPhone || "",
         showEmail: listing.showEmail !== false,
@@ -751,6 +754,38 @@ export default function EditListing() {
                         <FormMessage />
                       </FormItem>
                     )}
+                  />
+                </div>
+                
+                <div className="mt-6">
+                  <FormField
+                    control={form.control}
+                    name="eventAnnouncement"
+                    render={({ field }) => {
+                      const characterCount = field.value?.length || 0;
+                      const maxCharacters = 1000;
+                      return (
+                        <FormItem>
+                          <FormLabel>Event Announcement (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Share important updates with your visitors - e.g. 'Special theme this week: Vintage items only' or 'New parking arrangements - check signage'" 
+                              className="min-h-[120px] resize-y"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            <div className="flex justify-between items-center">
+                              <span>Communicate updates, changes, or special instructions to visitors</span>
+                              <span className={`text-xs ${characterCount > maxCharacters ? 'text-red-500' : 'text-gray-500'}`}>
+                                {characterCount}/{maxCharacters}
+                              </span>
+                            </div>
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
                 </div>
                 

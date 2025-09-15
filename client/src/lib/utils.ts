@@ -187,3 +187,196 @@ export function getWeekendStatus(dayOfWeek: string): WeekendStatus {
     emoji: ''
   };
 }
+
+// Calendar event interface
+export interface CalendarEvent {
+  title: string;
+  description: string;
+  location: string;
+  startDate: Date;
+  endDate: Date;
+  url?: string;
+}
+
+// Get the next occurrence of a specific day of the week
+export function getNextOccurrence(dayOfWeek: string): Date {
+  const dayMapping = {
+    'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 
+    'thursday': 4, 'friday': 5, 'saturday': 6
+  };
+  
+  const normalizedDay = dayOfWeek.toLowerCase();
+  const targetDay = dayMapping[normalizedDay as keyof typeof dayMapping];
+  
+  if (targetDay === undefined) {
+    throw new Error(`Invalid day of week: ${dayOfWeek}`);
+  }
+  
+  // Get current UK time
+  const now = new Date();
+  const ukTime = new Date(now.toLocaleString("en-US", {timeZone: "Europe/London"}));
+  const today = ukTime.getDay();
+  
+  // Calculate days until target day
+  let daysUntil = targetDay - today;
+  
+  // If the day is today or has passed this week, get next week's occurrence
+  if (daysUntil <= 0) {
+    daysUntil += 7;
+  }
+  
+  const nextOccurrence = new Date(ukTime);
+  nextOccurrence.setDate(ukTime.getDate() + daysUntil);
+  nextOccurrence.setHours(0, 0, 0, 0); // Reset to start of day
+  
+  return nextOccurrence;
+}
+
+// Format date for calendar systems (YYYYMMDD format)
+export function formatDateForCalendar(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}${month}${day}`;
+}
+
+// Format datetime for calendar systems (YYYYMMDDTHHMMSS format)
+export function formatDateTimeForCalendar(date: Date): string {
+  const dateStr = formatDateForCalendar(date);
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${dateStr}T${hours}${minutes}${seconds}`;
+}
+
+// Parse time string (HH:MM) and set it on a date
+export function setTimeOnDate(date: Date, timeString: string): Date {
+  const [hours, minutes] = timeString.split(':').map(Number);
+  const newDate = new Date(date);
+  newDate.setHours(hours, minutes, 0, 0);
+  return newDate;
+}
+
+// Generate Google Calendar URL
+export function generateGoogleCalendarUrl(event: CalendarEvent): string {
+  const baseUrl = 'https://calendar.google.com/calendar/render';
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates: `${formatDateTimeForCalendar(event.startDate)}/${formatDateTimeForCalendar(event.endDate)}`,
+    details: event.description,
+    location: event.location,
+    ctz: 'Europe/London'
+  });
+  
+  if (event.url) {
+    params.set('website', event.url);
+  }
+  
+  return `${baseUrl}?${params.toString()}`;
+}
+
+// Generate .ics file content for Apple Calendar and Outlook
+export function generateIcsContent(event: CalendarEvent): string {
+  const now = new Date();
+  const timestamp = formatDateTimeForCalendar(now) + 'Z';
+  const uid = `carboot-${Date.now()}@carbootsale.com`;
+  
+  // Escape special characters in text
+  const escapeText = (text: string) => {
+    return text
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\n/g, '\\n')
+      .replace(/\r/g, '');
+  };
+  
+  const icsContent = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//CarBootSale.com//Car Boot Sale Event//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${timestamp}`,
+    `DTSTART:${formatDateTimeForCalendar(event.startDate)}`,
+    `DTEND:${formatDateTimeForCalendar(event.endDate)}`,
+    `SUMMARY:${escapeText(event.title)}`,
+    `DESCRIPTION:${escapeText(event.description)}`,
+    `LOCATION:${escapeText(event.location)}`,
+    'STATUS:CONFIRMED',
+    'TRANSP:OPAQUE',
+    event.url ? `URL:${event.url}` : '',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].filter(line => line !== '').join('\r\n');
+  
+  return icsContent;
+}
+
+// Generate data URL for .ics file download
+export function generateIcsDataUrl(event: CalendarEvent): string {
+  const icsContent = generateIcsContent(event);
+  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+  return URL.createObjectURL(blob);
+}
+
+// Create calendar event from car boot sale data
+export function createCalendarEvent(
+  sale: {
+    name: string;
+    location: string;
+    address?: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
+    carPrice: number;
+    vanPrice: number;
+    organiserEmail: string;
+    organiserPhone: string;
+    otherInfo?: string;
+    what3words?: string;
+  },
+  siteUrl?: string
+): CalendarEvent {
+  const eventDate = getNextOccurrence(sale.dayOfWeek);
+  const startDate = setTimeOnDate(eventDate, sale.startTime);
+  const endDate = setTimeOnDate(eventDate, sale.endTime);
+  
+  const location = sale.address 
+    ? `${sale.address}, ${sale.location}, UK`
+    : `${sale.location}, UK`;
+  
+  let description = `Join us at ${sale.name} car boot sale!\n\n`;
+  description += `📍 Location: ${location}\n`;
+  description += `⏰ Time: ${sale.startTime} - ${sale.endTime}\n`;
+  description += `🚗 Car Entry: £${sale.carPrice.toFixed(2)}\n`;
+  description += `🚚 Van Entry: £${sale.vanPrice.toFixed(2)}\n\n`;
+  
+  if (sale.otherInfo) {
+    description += `About this event:\n${sale.otherInfo}\n\n`;
+  }
+  
+  description += `Contact Information:\n`;
+  description += `📧 Email: ${sale.organiserEmail}\n`;
+  description += `📞 Phone: ${sale.organiserPhone}\n`;
+  
+  if (sale.what3words) {
+    description += `\n🎯 What3Words: ${sale.what3words}\n`;
+  }
+  
+  if (siteUrl) {
+    description += `\n🌐 More details: ${siteUrl}`;
+  }
+  
+  return {
+    title: sale.name,
+    description,
+    location,
+    startDate,
+    endDate,
+    url: siteUrl
+  };
+}
