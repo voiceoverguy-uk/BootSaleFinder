@@ -257,11 +257,11 @@ export default function Home() {
               </Link>
             </div>
             
-            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-8 aspect-square">
+            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-4 aspect-square">
               <img 
                 src="/assets/carboot_logo_1757959302151.png" 
                 alt="Car boot sale illustration" 
-                className="w-auto h-auto max-w-full max-h-96 group-hover:scale-105 transition-transform duration-500 ease-in-out" 
+                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-in-out" 
               />
             </div>
           </div>
