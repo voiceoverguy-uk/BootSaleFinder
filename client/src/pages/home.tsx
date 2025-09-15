@@ -225,8 +225,8 @@ export default function Home() {
       {/* Upgrade Callout */}
       <section className="py-24 md:py-32 bg-gray-50">
         <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+            <div className="order-2 md:order-1">
               <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 text-gray-900">Grow your car boot sale!</h2>
               <p className="text-gray-600 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
               
@@ -264,11 +264,15 @@ export default function Home() {
               </Link>
             </div>
             
-            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-4 aspect-square">
+            <div className="order-1 md:order-2 rounded-xl overflow-hidden shadow-2xl relative group flex items-center justify-center bg-white p-3 sm:p-4 w-full max-w-[320px] sm:max-w-[420px] mx-auto aspect-[4/3] sm:aspect-[3/2] md:max-w-none md:aspect-square">
               <img 
                 src="/assets/carboot_logo_1757959302151.png" 
                 alt="Car boot sale illustration" 
-                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-in-out" 
+                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-in-out"
+                loading="lazy" 
+                decoding="async" 
+                width="640" 
+                height="480"
               />
             </div>
           </div>
