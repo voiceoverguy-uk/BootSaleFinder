@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail, AlertCircle, ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -20,6 +19,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Link } from "wouter";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Form schema for validation
 const loginSchema = z.object({
@@ -32,6 +33,10 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function Login() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  
+  // Email confirmation state
+  const [showEmailNotConfirmed, setShowEmailNotConfirmed] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState("");
   
   // Initialize form with react-hook-form
   const form = useForm<LoginFormData>({
@@ -59,9 +64,42 @@ export default function Login() {
     },
     onError: (error: any) => {
       console.error("Login error:", error);
+      
+      // Handle email not confirmed error specifically
+      if (error.emailNotConfirmed && error.email) {
+        setUnconfirmedEmail(error.email);
+        setShowEmailNotConfirmed(true);
+        return;
+      }
+      
+      // Handle other errors
       toast({
         title: "Login failed",
         description: error.message || "Please check your credentials and try again",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Resend confirmation mutation
+  const resendMutation = useMutation({
+    mutationFn: async (email: string) => {
+      return apiRequest("/api/auth/resend-confirmation", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Confirmation email sent",
+        description: "Please check your email for a new confirmation link.",
+      });
+    },
+    onError: (error: any) => {
+      console.error("Resend confirmation error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to resend confirmation email. Please try again.",
         variant: "destructive",
       });
     }
@@ -72,6 +110,89 @@ export default function Login() {
     mutation.mutate(data);
   };
   
+  // Handle resend confirmation
+  const handleResendConfirmation = () => {
+    if (unconfirmedEmail) {
+      resendMutation.mutate(unconfirmedEmail);
+    }
+  };
+  
+  // Handle back to login from email confirmation view
+  const handleBackToLogin = () => {
+    setShowEmailNotConfirmed(false);
+    setUnconfirmedEmail("");
+  };
+  
+  // Render email not confirmed state
+  if (showEmailNotConfirmed) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-8 max-w-md">
+          <Card>
+            <CardHeader>
+              <Button 
+                onClick={handleBackToLogin} 
+                variant="ghost" 
+                size="sm" 
+                className="w-fit mb-2"
+                data-testid="button-back-login"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Login
+              </Button>
+              <CardTitle className="text-orange-700">Email Confirmation Required</CardTitle>
+              <CardDescription>
+                Your account needs to be activated before you can log in
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Account Not Activated</AlertTitle>
+                <AlertDescription>
+                  We sent a confirmation email to {unconfirmedEmail} when you registered. 
+                  Please check your email and click the confirmation link to activate your account.
+                </AlertDescription>
+              </Alert>
+              
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                <p className="text-sm text-yellow-800">
+                  💡 <strong>Tip:</strong> Check your spam folder if you don't see the email.
+                </p>
+              </div>
+              
+              <div className="space-y-2">
+                <Button 
+                  onClick={handleResendConfirmation}
+                  disabled={resendMutation.isPending}
+                  className="w-full"
+                  data-testid="button-resend-confirmation"
+                >
+                  {resendMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="h-4 w-4 mr-2" />
+                      Resend Confirmation Email
+                    </>
+                  )}
+                </Button>
+                
+                <p className="text-xs text-gray-500 text-center">
+                  Don't have access to this email? <Link href="/register" className="text-primary hover:underline">Create a new account</Link>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
+  
+  // Render login form (default)
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8 max-w-md">
@@ -95,7 +216,8 @@ export default function Login() {
                       <FormControl>
                         <Input 
                           placeholder="Enter your username" 
-                          {...field} 
+                          {...field}
+                          data-testid="input-username"
                         />
                       </FormControl>
                       <FormMessage />
@@ -113,7 +235,8 @@ export default function Login() {
                         <Input 
                           type="password" 
                           placeholder="Enter your password" 
-                          {...field} 
+                          {...field}
+                          data-testid="input-password"
                         />
                       </FormControl>
                       <FormMessage />
@@ -131,6 +254,7 @@ export default function Login() {
                   type="submit" 
                   className="w-full bg-primary hover:bg-primary/90"
                   disabled={mutation.isPending}
+                  data-testid="button-login"
                 >
                   {mutation.isPending ? (
                     <>

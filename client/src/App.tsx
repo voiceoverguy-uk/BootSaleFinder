@@ -13,6 +13,7 @@ import EditListing from "@/pages/edit-listing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
+import ConfirmEmail from "@/pages/confirm-email";
 
 function Router() {
   return (
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/confirm-email" component={ConfirmEmail} />
       
       {/* Fallback to 404 */}
       <Route component={NotFound} />

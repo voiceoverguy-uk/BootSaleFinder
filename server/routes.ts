@@ -6,6 +6,8 @@ import { z } from "zod";
 import { ZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { weatherKitService } from "./weatherkit";
+import * as crypto from "crypto";
+import { sendConfirmationEmail, sendWelcomeEmail } from "./email";
 
 // In-memory cache for geocoding results
 interface GeocodeResult {
@@ -59,15 +61,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
       
-      // Create user with hashed password
+      // Generate email confirmation token
+      const confirmationToken = crypto.randomBytes(32).toString('hex');
+      const confirmationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
+      
+      // Create user with hashed password and confirmation details
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword
       });
       
-      // Return user without password
-      const { password, ...userWithoutPassword } = user;
-      res.status(201).json(userWithoutPassword);
+      // Update user with confirmation token
+      await storage.updateUser(user.id, {
+        emailConfirmationToken: confirmationToken,
+        emailConfirmationExpiry: confirmationExpiry
+      });
+      
+      // Send confirmation email
+      try {
+        await sendConfirmationEmail(userData.email, confirmationToken, userData.username);
+        console.log(`Confirmation email sent to ${userData.email}`);
+      } catch (emailError) {
+        console.error('Failed to send confirmation email:', emailError);
+        // Don't fail registration if email fails - user can request resend
+      }
+      
+      // Return success message (don't include user data since they're not confirmed)
+      res.status(201).json({ 
+        message: "Registration successful! Please check your email to confirm your account.",
+        email: userData.email
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ 
@@ -78,6 +101,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Registration error:", error);
         res.status(500).json({ message: "Failed to register user" });
       }
+    }
+  });
+  
+  // Email confirmation route
+  app.get("/api/confirm-email", async (req: Request, res: Response) => {
+    try {
+      const { token } = req.query;
+      
+      if (!token || typeof token !== 'string') {
+        return res.status(400).json({ message: "Invalid confirmation token" });
+      }
+      
+      // Find user by confirmation token
+      const user = await storage.getUserByConfirmationToken(token);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid or expired confirmation token" });
+      }
+      
+      // Check if token has expired
+      if (!user.emailConfirmationExpiry || new Date() > user.emailConfirmationExpiry) {
+        return res.status(400).json({ message: "Confirmation token has expired. Please request a new one." });
+      }
+      
+      // Check if email is already confirmed
+      if (user.emailConfirmed) {
+        return res.status(400).json({ message: "Email is already confirmed" });
+      }
+      
+      // Update user to confirm email and clear token fields
+      await storage.updateUser(user.id, {
+        emailConfirmed: true,
+        emailConfirmationToken: null,
+        emailConfirmationExpiry: null
+      });
+      
+      // Send welcome email
+      try {
+        await sendWelcomeEmail(user.email, user.username);
+        console.log(`Welcome email sent to ${user.email}`);
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+        // Don't fail confirmation if welcome email fails
+      }
+      
+      res.json({ 
+        message: "Email confirmed successfully! You can now log in to your account.",
+        confirmed: true
+      });
+    } catch (error) {
+      console.error("Email confirmation error:", error);
+      res.status(500).json({ message: "Failed to confirm email" });
+    }
+  });
+  
+  // Resend confirmation email route
+  app.post("/api/auth/resend-confirmation", async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      // Always return the same neutral message for security (prevent email enumeration)
+      const neutralMessage = "If an account with this email exists, a confirmation email has been sent.";
+      
+      try {
+        // Find user by email
+        const user = await storage.getUserByEmail(email);
+        
+        // Only send email if user exists and email is not already confirmed
+        if (user && !user.emailConfirmed) {
+          // Generate new confirmation token
+          const confirmationToken = crypto.randomBytes(32).toString('hex');
+          const confirmationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
+          
+          // Update user with new token
+          await storage.updateUser(user.id, {
+            emailConfirmationToken: confirmationToken,
+            emailConfirmationExpiry: confirmationExpiry
+          });
+          
+          // Send confirmation email
+          try {
+            await sendConfirmationEmail(user.email, confirmationToken, user.username);
+            console.log(`Resent confirmation email to ${user.email}`);
+          } catch (emailError) {
+            console.error('Failed to resend confirmation email:', emailError);
+            // Don't reveal email sending failure - still return neutral message
+          }
+        }
+        
+        // Always return the same message regardless of whether user exists, is confirmed, or email failed
+        res.json({ message: neutralMessage });
+      } catch (dbError) {
+        console.error("Database error in resend confirmation:", dbError);
+        // Even on database errors, return neutral message to prevent email enumeration
+        res.json({ message: neutralMessage });
+      }
+    } catch (error) {
+      console.error("Resend confirmation error:", error);
+      // Return neutral message even on unexpected errors
+      res.json({ message: "If an account with this email exists, a confirmation email has been sent." });
     }
   });
   
@@ -100,6 +226,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!passwordMatch) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
+      
+      // Check if email is confirmed
+      if (!user.emailConfirmed) {
+        return res.status(401).json({ 
+          message: "Please confirm your email address before logging in. Check your email for a confirmation link.",
+          emailNotConfirmed: true,
+          email: user.email
+        });
+      }
+      
+      // Update last login
+      await storage.updateUser(user.id, {
+        lastLogin: new Date()
+      });
       
       // Set session
       req.session.userId = user.id;

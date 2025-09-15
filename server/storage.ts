@@ -7,7 +7,9 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByConfirmationToken(token: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, updates: Partial<User>): Promise<User | undefined>;
   
   // Car boot sale operations
   getCarBootSale(id: number): Promise<CarBootSale | undefined>;
@@ -213,14 +215,27 @@ export class MemStorage implements IStorage {
       (user) => user.email === email,
     );
   }
+  
+  async getUserByConfirmationToken(token: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.emailConfirmationToken === token,
+    );
+  }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.userCurrentId++;
     const user: User = { 
       ...insertUser, 
       id,
+      emailConfirmed: false,
+      emailConfirmationToken: null,
+      emailConfirmationExpiry: null,
       isPremium: false,
       premiumUntil: null,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      subscriptionStatus: null,
+      subscriptionRenewsAt: null,
       resetToken: null,
       resetTokenExpiry: null,
       lastLogin: null,
@@ -228,6 +243,15 @@ export class MemStorage implements IStorage {
     };
     this.users.set(id, user);
     return user;
+  }
+  
+  async updateUser(id: number, updates: Partial<User>): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (!user) return undefined;
+    
+    const updatedUser = { ...user, ...updates };
+    this.users.set(id, updatedUser);
+    return updatedUser;
   }
   
   // Car boot sale methods
@@ -265,6 +289,15 @@ export class MemStorage implements IStorage {
       petsAllowed: sale.petsAllowed ?? false,
       venueType: sale.venueType ?? 'outdoor',
       hasToilets: sale.hasToilets ?? false,
+      // Facilities checklist fields
+      hasHotFood: sale.hasHotFood ?? false,
+      hasColdDrinks: sale.hasColdDrinks ?? false,
+      hasPicnicTables: sale.hasPicnicTables ?? false,
+      hasIndoorStalls: sale.hasIndoorStalls ?? false,
+      hasDisabledAccess: sale.hasDisabledAccess ?? false,
+      hasRubbishBins: sale.hasRubbishBins ?? false,
+      hasFirstAid: sale.hasFirstAid ?? false,
+      hasKidsActivities: sale.hasKidsActivities ?? false,
       otherInfo: sale.otherInfo ?? null,
       socialLink: sale.socialLink ?? null,
       images: sale.images ?? [],
@@ -272,6 +305,10 @@ export class MemStorage implements IStorage {
       // Contact display preferences
       showEmail: sale.showEmail ?? true,
       showPhone: sale.showPhone ?? true,
+      // What3Words location
+      what3words: sale.what3words ?? null,
+      // Event announcement for organisers
+      eventAnnouncement: sale.eventAnnouncement ?? null,
       // Confirmation fields
       isConfirmed: false,
       confirmationSent: false,
