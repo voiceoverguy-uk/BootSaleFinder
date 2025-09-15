@@ -187,7 +187,7 @@ export default function Home() {
                 </svg>
               </div>
               <h3 className="font-heading font-bold text-xl mb-4">Search Your Area</h3>
-              <p className="text-gray-600 text-lg">Enter your location and adjust the search radius to find nearby car boot sales. Filter by day of week or specific date.</p>
+              <p className="text-gray-600 text-lg">Enter your location or postcode and adjust the search radius to find nearby car boot sales. Check the weather too.</p>
             </div>
             
             {/* Step 2 */}
@@ -198,7 +198,7 @@ export default function Home() {
                 </svg>
               </div>
               <h3 className="font-heading font-bold text-xl mb-4">Create Your Listing</h3>
-              <p className="text-gray-600 text-lg">List your car boot sale with all the essential details. Include prices, parking information, and exact location.</p>
+              <p className="text-gray-600 text-lg">List your car boot sale with all the key details. Include prices, parking, pets allowed and exact location.</p>
             </div>
             
             {/* Step 3 */}
@@ -220,8 +220,8 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 text-transparent bg-clip-text">Ready to grow your car boot sale?</h2>
-              <p className="text-gray-300 mb-8 text-lg">Unlock premium features to maximize your event's attendance and create a professional listing that stands out.</p>
+              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 text-transparent bg-clip-text">Grow your car boot sale!</h2>
+              <p className="text-gray-300 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
               
               <ul className="space-y-5 mb-10">
                 <li className="flex items-start">
@@ -238,7 +238,7 @@ export default function Home() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-lg">Add up to 10 high-quality photos to each listing</span>
+                  <span className="text-lg">Add high-quality photos to each listing</span>
                 </li>
                 <li className="flex items-start">
                   <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
@@ -246,21 +246,15 @@ export default function Home() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-lg">Get priority placement in search results</span>
-                </li>
-                <li className="flex items-start">
-                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <span className="text-lg">Access detailed visitor analytics and reports</span>
+                  <span className="text-lg">Weather for the Car Boot Sale the week before</span>
                 </li>
               </ul>
               
-              <Button className="text-lg bg-white hover:bg-gray-100 text-gray-900 font-medium px-8 py-6 rounded-xl transition-colors shadow-lg">
-                Upgrade to Premium
-              </Button>
+              <Link href="/signup">
+                <Button className="text-lg bg-white hover:bg-gray-100 text-gray-900 font-medium px-8 py-6 rounded-xl transition-colors shadow-lg">
+                  Create your a Premium Quality listing
+                </Button>
+              </Link>
             </div>
             
             <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group">
