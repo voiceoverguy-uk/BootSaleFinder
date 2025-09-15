@@ -131,7 +131,15 @@ export function SearchResultsMap({
 
   // Handle search location updates
   useEffect(() => {
+    console.log('Search location effect triggered:', { 
+      mapInstance: !!mapInstanceRef.current, 
+      geocoder: !!geocoderRef.current, 
+      searchLocation,
+      searchRadius 
+    });
+    
     if (!mapInstanceRef.current || !geocoderRef.current || !searchLocation) {
+      console.log('Skipping geocode - missing requirements');
       setIsLoading(false);
       return;
     }
@@ -194,40 +202,52 @@ export function SearchResultsMap({
           radiusCircleRef.current = null;
         }
 
-        // Add new radius circle
+        // Add new radius circle with maximum visibility
         radiusCircleRef.current = new window.google.maps.Circle({
-          strokeColor: '#dc2626',
-          strokeOpacity: 0.9,
-          strokeWeight: 4,
-          fillColor: '#dc2626',
-          fillOpacity: 0.15,
+          strokeColor: '#0000FF',  // Bright blue - highly visible
+          strokeOpacity: 1.0,      // Fully opaque stroke
+          strokeWeight: 8,         // Extra thick stroke
+          fillColor: '#0000FF',    // Bright blue fill
+          fillOpacity: 0.15,       // Light but visible fill
           map: mapInstanceRef.current,
           center: location,
           radius: searchRadius * 1609.344, // Convert miles to meters
         });
+        
+        console.log('Radius circle created with:', {
+          center: { lat: location.lat(), lng: location.lng() },
+          radius: searchRadius * 1609.344,
+          radiusMiles: searchRadius
+        });
 
-        // Use circle bounds for proper zoom fitting
+        // Ensure the entire circle is visible
         const circleBounds = radiusCircleRef.current.getBounds();
         if (circleBounds) {
-          // Fit the map to circle bounds with minimal padding
+          // Fit the map to circle bounds with generous padding to ensure visibility
           mapInstanceRef.current.fitBounds(circleBounds, {
             padding: {
-              top: 20,
-              right: 20,
-              bottom: 20,
-              left: 20
+              top: 50,
+              right: 50,
+              bottom: 50,
+              left: 50
             }
           });
 
-          // Ensure reasonable zoom limits
+          // Ensure reasonable zoom limits with bias toward showing the full circle
           const listener = window.google.maps.event.addListenerOnce(mapInstanceRef.current, 'bounds_changed', () => {
             const zoom = mapInstanceRef.current.getZoom();
-            if (zoom > 15) {
-              mapInstanceRef.current.setZoom(15); // Max zoom cap
+            console.log('Map zoom after fitting circle bounds:', zoom);
+            if (zoom > 13) {  // Lower max zoom to ensure circle visibility
+              mapInstanceRef.current.setZoom(13);
+              console.log('Adjusted zoom to 13 to show full circle');
             } else if (zoom < 6) {
-              mapInstanceRef.current.setZoom(6);  // Min zoom cap
+              mapInstanceRef.current.setZoom(6);
             }
           });
+        } else {
+          console.warn('Circle bounds not available, using fallback zoom');
+          // Fallback: zoom out to ensure circle is visible
+          mapInstanceRef.current.setZoom(10);
         }
       }
 
