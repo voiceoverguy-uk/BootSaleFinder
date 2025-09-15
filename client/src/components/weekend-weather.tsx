@@ -180,7 +180,7 @@ export function CompactWeekendWeather({ location }: WeekendWeatherProps) {
       {/* Compact Weather Summary */}
       <div className="flex items-center justify-center text-gray-800 text-base font-semibold mb-3 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 shadow-sm">
         <MapPin className="h-4 w-4 mr-2 text-gray-600" />
-        <span className="mr-4 text-gray-700">Weekend weather:</span>
+        <span className="mr-4 text-gray-700">Weekend weather: {location}</span>
         
         {saturdayWeather && (
           <div className="flex items-center mr-5" data-testid="compact-saturday-weather">
