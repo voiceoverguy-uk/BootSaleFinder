@@ -31,7 +31,7 @@ export default function Home() {
                 Find a Car Boot Sale
               </h1>
               <p className="text-lg md:text-xl mb-6 max-w-2xl mx-auto">
-                Browse thousands of car boot sales across the United Kingdom.
+                Browse hundreds of car boot sales across the United Kingdom.
               </p>
               
               {/* Search Box */}
