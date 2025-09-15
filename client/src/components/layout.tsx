@@ -65,7 +65,7 @@ export default function Layout({ children }: LayoutProps) {
               <Link href="/">
                 <div className="flex items-center cursor-pointer">
                   <img 
-                    src="/assets/carboot_logo_news_small_1757957170955.jpg" 
+                    src="/assets/carboot_logo_news_small_1757956661694.png" 
                     alt="CarBootSale.com" 
                     className="h-10 w-auto"
                   />
