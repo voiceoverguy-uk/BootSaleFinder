@@ -216,53 +216,52 @@ export default function Home() {
       </section>
 
       {/* Upgrade Callout */}
-      <section className="py-24 md:py-32 bg-gray-900 text-white">
+      <section className="py-24 md:py-32 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 text-transparent bg-clip-text">Grow your car boot sale!</h2>
-              <p className="text-gray-300 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
+              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 text-gray-900">Grow your car boot sale!</h2>
+              <p className="text-gray-600 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
               
               <ul className="space-y-5 mb-10">
                 <li className="flex items-start">
-                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                  <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-lg">List unlimited car boot sales each week</span>
+                  <span className="text-lg text-gray-800">List unlimited car boot sales each week</span>
                 </li>
                 <li className="flex items-start">
-                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                  <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-lg">Add high-quality photos to each listing</span>
+                  <span className="text-lg text-gray-800">Add high-quality photos to each listing</span>
                 </li>
                 <li className="flex items-start">
-                  <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 mt-0.5">
+                  <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-lg">Weather for the Car Boot Sale the week before</span>
+                  <span className="text-lg text-gray-800">Weather for the Car Boot Sale the week before</span>
                 </li>
               </ul>
               
               <Link href="/signup">
-                <Button className="text-lg bg-white hover:bg-gray-100 text-gray-900 font-medium px-8 py-6 rounded-xl transition-colors shadow-lg">
+                <Button className="text-lg bg-primary hover:bg-primary/90 text-white font-medium px-8 py-6 rounded-xl transition-colors shadow-lg">
                   Create your a Premium Quality listing
                 </Button>
               </Link>
             </div>
             
-            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group">
-              <div className="absolute inset-0 bg-primary/10 group-hover:bg-primary/0 transition-colors z-10"></div>
+            <div className="rounded-xl overflow-hidden shadow-2xl hidden md:block relative group flex items-center justify-center bg-white p-8">
               <img 
-                src="https://images.unsplash.com/photo-1562280963-8a5475740a10?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600&q=90" 
-                alt="Successful car boot sale with many visitors" 
-                className="w-full h-auto group-hover:scale-105 transition-transform duration-500 ease-in-out" 
+                src="/assets/carboot_logo_1757959302151.png" 
+                alt="Car boot sale illustration" 
+                className="w-auto h-auto max-w-full max-h-96 group-hover:scale-105 transition-transform duration-500 ease-in-out" 
               />
             </div>
           </div>
