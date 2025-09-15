@@ -107,11 +107,11 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8">
             {/* Image Card */}
-            <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-xl overflow-hidden aspect-square">
               <div 
-                className="h-full min-h-[400px] bg-cover bg-center" 
+                className="h-full w-full bg-cover bg-center" 
                 style={{ 
-                  backgroundImage: "url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600&q=90')"
+                  backgroundImage: "url('/assets/carboot2_1757961041589.png')"
                 }}
               ></div>
             </div>
