@@ -103,65 +103,72 @@ export default function Home() {
       </section>
 
       {/* List Your Sale Section */}
-      <section className="py-24 md:py-32 bg-gray-50">
+      <section className="py-24 md:py-32 bg-gray-100">
         <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-            <div className="grid md:grid-cols-2">
-              <div className="hidden md:block bg-cover bg-center" style={{ backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url('/assets/car-boot-background.jpg')" }}></div>
+          <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8">
+            {/* Image Card */}
+            <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div 
+                className="h-full min-h-[400px] bg-cover bg-center" 
+                style={{ 
+                  backgroundImage: "url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600&q=90')"
+                }}
+              ></div>
+            </div>
+            
+            {/* Content Card */}
+            <div className="bg-white rounded-2xl shadow-xl p-10 md:p-12 flex flex-col justify-center">
+              <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Promote Your Car Boot Sale</h2>
+              <p className="text-gray-600 mb-8 text-lg">One simple annual fee gets you everything you need. That's less than a pub lunch! Incredible value for a full year with no booking fees or commissions.</p>
               
-              <div className="p-10 md:p-12 flex flex-col justify-center">
-                <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-6">Promote Your Car Boot Sale</h2>
-                <p className="text-gray-600 mb-8 text-lg">One simple annual fee gets you everything you need. That's less than a pub lunch! Incredible value for a full year with no booking fees or commissions.</p>
-                
-                <div className="space-y-5 mb-8">
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">One simple annual fee: £25</span>
+              <div className="space-y-5 mb-8">
+                <div className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-red-100 flex items-center justify-center text-red-600 mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
                   </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">List unlimited events for 12 months</span>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">No booking fees, no commission</span>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">Reach thousands of local visitors</span>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 mt-0.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-gray-800">Get automatic email reminders for your events</span>
-                  </div>
+                  <span className="text-gray-800">One simple annual fee: £25</span>
                 </div>
-                  
-                <Link href="/list-sale">
-                  <Button className="w-full py-6 bg-primary hover:bg-primary/90 text-lg rounded-xl font-medium">
-                    Start for £25 a Year
-                  </Button>
-                </Link>
+                <div className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-red-100 flex items-center justify-center text-red-600 mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-gray-800">List unlimited events for 12 months</span>
+                </div>
+                <div className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-red-100 flex items-center justify-center text-red-600 mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-gray-800">No booking fees, no commission</span>
+                </div>
+                <div className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-red-100 flex items-center justify-center text-red-600 mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-gray-800">Reach thousands of local visitors</span>
+                </div>
+                <div className="flex items-start">
+                  <div className="h-6 w-6 rounded-full bg-red-100 flex items-center justify-center text-red-600 mr-4 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-gray-800">Get automatic email reminders for your events</span>
+                </div>
               </div>
+                
+              <Link href="/list-sale">
+                <Button className="w-full py-6 bg-red-500 hover:bg-red-600 text-white text-lg rounded-xl font-medium">
+                  Start for £25 a Year
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
