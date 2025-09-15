@@ -54,8 +54,8 @@ export default function Home() {
       <section className="py-16 md:py-24 bg-white">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center mb-12">
-            <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900">
-              Popular Car Boot Sales
+            <h2 className="font-heading text-2xl md:text-3xl font-bold text-gray-900" id="featured-sales">
+              Featured Car Boot Sales
             </h2>
             <Link href="/search" className="text-primary hover:text-primary/90 font-medium flex items-center gap-1 group">
               <span>View all</span>
@@ -178,7 +178,7 @@ export default function Home() {
       <section className="py-20 md:py-28 bg-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="font-heading text-3xl md:text-4xl font-bold text-gray-900 mb-6">How CarBootSale.com Works</h2>
+            <h2 className="font-heading text-3xl md:text-4xl font-bold text-gray-900 mb-6" id="how-it-works">How CarBootSale.com Works</h2>
             <p className="text-gray-600 max-w-2xl mx-auto text-lg">
               Find car boot sales or create your own listing in three simple steps
             </p>
