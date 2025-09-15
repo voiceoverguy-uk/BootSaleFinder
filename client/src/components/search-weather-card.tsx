@@ -288,6 +288,9 @@ export function SearchWeatherCard({ location }: SearchWeatherCardProps) {
           <p className="text-xs text-gray-500">
             Weather forecast • Updated every 5 minutes
           </p>
+          <p className="text-xs text-gray-500 mt-1">
+            Weather data provided by <span className="font-medium">Apple Weather</span>
+          </p>
         </div>
       </CardContent>
     </Card>

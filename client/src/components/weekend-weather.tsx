@@ -455,6 +455,11 @@ export function WeekendWeather({ location }: WeekendWeatherProps) {
           </div>
         )}
       </div>
+      
+      {/* Apple Weather Attribution */}
+      <div className="text-xs text-gray-500 text-center mt-3 pt-2 border-t border-gray-200">
+        Weather data provided by <span className="font-medium">Apple Weather</span>
+      </div>
     </div>
   );
 }

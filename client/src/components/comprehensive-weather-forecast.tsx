@@ -532,6 +532,11 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
                 </div>
               )}
             </div>
+
+            {/* Apple Weather Attribution */}
+            <div className="text-xs text-gray-500 text-center mt-6 pt-4 border-t border-gray-200">
+              Weather data provided by <span className="font-medium">Apple Weather</span>
+            </div>
           </>
         )}
       </CardContent>

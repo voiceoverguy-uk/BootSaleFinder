@@ -177,6 +177,11 @@ export function WeatherForecast({ location, dayOfWeek }: WeatherForecastProps) {
           {weatherData.forecast_meta?.is_forecast ? 'Forecast' : 'Current weather'}
         </span>
       </div>
+      
+      {/* Apple Weather Attribution */}
+      <div className="text-xs text-blue-200 text-center mt-1 pt-1 border-t border-blue-400">
+        Weather data by <span className="font-medium text-blue-100">Apple Weather</span>
+      </div>
     </div>
   );
 }
