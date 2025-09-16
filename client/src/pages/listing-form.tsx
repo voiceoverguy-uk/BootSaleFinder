@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { 
   Loader2, 
   Info, 
@@ -68,6 +68,34 @@ export default function ListingForm() {
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedDays, setSelectedDays] = useState<('monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday')[]>([]);
   const [descriptionWordCount, setDescriptionWordCount] = useState(0);
+  
+  // Fetch user's current listings to check count
+  const { data: userListings, isLoading: listingsLoading } = useQuery({
+    queryKey: ["/api/car-boot-sales/user"],
+    enabled: isAuthenticated,
+    retry: false
+  });
+  
+  // Helper function to determine if a listing is "active" for free tier purposes
+  // This matches the backend logic exactly
+  const isListingActive = (listing: any): boolean => {
+    const now = new Date();
+    const sixtyDaysAgo = new Date(now.getTime() - (60 * 24 * 60 * 60 * 1000)); // 60 days ago
+    
+    // A listing is considered "active" if:
+    // 1. It was created within the last 60 days (ongoing regular events)
+    // 2. OR it's confirmed for upcoming events (regardless of creation date)
+    // 3. OR it's featured (premium boost)
+    
+    return (
+      new Date(listing.createdAt) >= sixtyDaysAgo ||  // Created within last 60 days
+      listing.isConfirmed ||                          // Confirmed for upcoming events
+      listing.isFeatured                              // Featured listings are always active
+    );
+  };
+  
+  // Calculate active listings count
+  const activeListingsCount = userListings ? userListings.filter(isListingActive).length : 0;
   
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -150,13 +178,36 @@ export default function ListingForm() {
       // Redirect to home page
       setLocation("/");
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Failed to create listing:", error);
-      toast({
-        title: "Error",
-        description: "Failed to create your listing. Please try again.",
-        variant: "destructive",
-      });
+      
+      // Handle upgrade required error specifically
+      if (error.code === "UPGRADE_REQUIRED" || (error.message && error.message.includes("limited to 1 active listing"))) {
+        // Use the backend response data if available
+        const currentActive = error.currentActiveListings || activeListingsCount;
+        const maxActive = error.maxActiveListings || 1;
+        
+        toast({
+          title: "Upgrade Required",
+          description: `Free accounts are limited to ${maxActive} active listing. You currently have ${currentActive} active listing(s). Upgrade to Premium for unlimited listings.`,
+          variant: "destructive",
+          action: (
+            <Button 
+              onClick={() => setLocation("/subscribe")}
+              className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white"
+            >
+              <Crown className="w-4 h-4 mr-1" />
+              Upgrade
+            </Button>
+          ),
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to create your listing. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   });
   
@@ -302,14 +353,78 @@ export default function ListingForm() {
     );
   }
 
+  // Check if user is at their free tier limit (using active listings)
+  if (user && !user.isPremium && userListings && activeListingsCount >= 1) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div className="p-6 md:p-8 text-center">
+              <Crown className="h-16 w-16 mx-auto mb-4 text-yellow-500" />
+              <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-4">
+                Upgrade to Premium
+              </h1>
+              <p className="text-gray-600 mb-6">
+                Free accounts are limited to 1 active listing. You currently have {activeListingsCount} active listing{activeListingsCount > 1 ? 's' : ''}.
+                Upgrade to Premium for unlimited listings and additional features.
+              </p>
+              
+              <div className="bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-6 mb-6">
+                <h3 className="font-semibold text-gray-900 mb-3 flex items-center justify-center">
+                  <Crown className="w-5 h-5 mr-2 text-yellow-500" />
+                  Premium Features
+                </h3>
+                <ul className="text-sm text-gray-700 space-y-2">
+                  <li>• Unlimited active listings</li>
+                  <li>• Priority placement in search results</li>
+                  <li>• Advanced listing analytics</li>
+                  <li>• Featured listing badges</li>
+                  <li>• Priority customer support</li>
+                </ul>
+              </div>
+              
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => setLocation("/subscribe")}
+                  className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white"
+                  data-testid="button-upgrade-premium"
+                >
+                  <Crown className="w-4 h-4 mr-2" />
+                  Upgrade to Premium
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setLocation("/dashboard")}
+                  data-testid="button-back-dashboard"
+                >
+                  Back to Dashboard
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           <div className="p-6 md:p-8">
-            <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-4">
-              List Your Car Boot Sale
-            </h1>
+            <div className="flex items-center justify-between mb-4">
+              <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900">
+                List Your Car Boot Sale
+              </h1>
+              {user && !user.isPremium && (
+                <div className="text-right">
+                  <Badge variant="outline" className="text-gray-600 mb-1">Free Tier</Badge>
+                  <p className="text-xs text-gray-500">
+                    Active Listings: {activeListingsCount}/1
+                  </p>
+                </div>
+              )}
+            </div>
             <p className="text-gray-600 mb-6">
               Create a free listing for your car boot sale in just a few minutes. 
               Help buyers find you and increase your footfall!

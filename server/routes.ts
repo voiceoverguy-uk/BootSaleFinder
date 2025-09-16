@@ -567,6 +567,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Not authorized to confirm this listing" });
       }
       
+      // Get user details to check premium status
+      const user = await storage.getUser(req.session.userId as number);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // For non-premium users, check if confirming this listing would exceed the limit
+      if (!user.isPremium) {
+        const activeCount = await storage.countActiveCarBootSalesByUser(user.id);
+        const wasActive = storage.isListingActive(sale);
+        const wouldBeActive = true; // Confirmed listings are always active
+        
+        if (!wasActive && wouldBeActive && activeCount >= 5) {
+          return res.status(403).json({
+            message: "Free accounts are limited to 5 active listings. Confirming this listing would exceed your limit. Upgrade to Premium for unlimited listings.",
+            code: "UPGRADE_REQUIRED",
+            currentActiveListings: activeCount,
+            maxActiveListings: 5,
+            isPremium: false
+          });
+        }
+      }
+      
       // Update the sale
       const updatedSale = await storage.updateCarBootSale(id, {
         isConfirmed: true,
@@ -1127,12 +1150,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get authenticated user from session
       const userId = req.session.userId as number;
       
-      // Create the listing - userId will be set in storage layer
-      const newSale = await storage.createCarBootSale(validatedData);
+      // Get user details to check premium status
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       
-      // Update the listing with the authenticated user ID
-      const updatedSale = await storage.updateCarBootSale(newSale.id, { userId });
-      res.status(201).json(updatedSale || newSale);
+      // Use atomic creation method with limit checking
+      const result = await storage.createCarBootSaleWithLimitCheck(validatedData, userId, user.isPremium || false);
+      
+      if (!result.success) {
+        // Get current active count for better error messaging
+        const activeCount = await storage.countActiveCarBootSalesByUser(userId);
+        return res.status(403).json({ 
+          message: result.error,
+          code: result.code,
+          currentActiveListings: activeCount,
+          maxActiveListings: 5,
+          isPremium: user.isPremium || false
+        });
+      }
+      
+      res.status(201).json(result.data);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
@@ -1140,6 +1179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           errors: error.errors 
         });
       }
+      console.error("Create listing error:", error);
       res.status(500).json({ message: "Failed to create car boot sale" });
     }
   });
@@ -1165,8 +1205,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to update this listing" });
       }
       
+      // Get user details to check premium status
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
       // Validate request body
       const validatedData = insertCarBootSaleSchema.parse(req.body);
+      
+      // Check free tier limits for non-premium users
+      if (!user.isPremium) {
+        // Check if this update would activate a currently inactive listing
+        const wasActive = storage.isListingActive(existingSale);
+        
+        // Create a temporary updated sale to check if it would become active
+        const tempUpdatedSale = { ...existingSale, ...validatedData };
+        const wouldBeActive = storage.isListingActive(tempUpdatedSale);
+        
+        // If the listing is becoming active and wasn't active before
+        if (wouldBeActive && !wasActive) {
+          const activeCount = await storage.countActiveCarBootSalesByUser(userId);
+          if (activeCount >= 5) {
+            return res.status(403).json({ 
+              message: "Free accounts are limited to 5 active listings. This update would exceed your limit. Upgrade to Premium for unlimited listings.",
+              code: "UPGRADE_REQUIRED",
+              currentActiveListings: activeCount,
+              maxActiveListings: 5,
+              isPremium: false
+            });
+          }
+        }
+      }
       
       const updatedSale = await storage.updateCarBootSale(id, validatedData);
       if (!updatedSale) {
@@ -1175,6 +1245,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(updatedSale);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      }
+      console.error("Update listing error:", error);
       res.status(500).json({ message: "Failed to update car boot sale" });
     }
   });

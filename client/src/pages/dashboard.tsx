@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, Link } from "wouter";
-import { Loader2, PlusCircle, Edit, Trash2, CheckCircle, ShieldAlert, Clock } from "lucide-react";
+import { Loader2, PlusCircle, Edit, Trash2, CheckCircle, ShieldAlert, Clock, Crown, Star, Zap } from "lucide-react";
 import { format } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
 import Layout from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const { user } = useAuth();
   
   // Fetch user's listings
   const { data: listings, isLoading, error } = useQuery<CarBootSale[]>({
@@ -95,11 +97,29 @@ export default function Dashboard() {
     confirmMutation.mutate(id);
   };
   
-  // Filter listings by status
-  const activeListings = listings?.filter(listing => !listing.isConfirmed && new Date(listing.createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)) || [];
+  // Helper function to determine if a listing is "active" for free tier purposes
+  // This matches the backend logic exactly
+  const isListingActive = (listing: CarBootSale): boolean => {
+    const now = new Date();
+    const sixtyDaysAgo = new Date(now.getTime() - (60 * 24 * 60 * 60 * 1000)); // 60 days ago
+    
+    // A listing is considered "active" if:
+    // 1. It was created within the last 60 days (ongoing regular events)
+    // 2. OR it's confirmed for upcoming events (regardless of creation date)
+    // 3. OR it's featured (premium boost)
+    
+    return (
+      new Date(listing.createdAt) >= sixtyDaysAgo ||  // Created within last 60 days
+      listing.isConfirmed ||                          // Confirmed for upcoming events
+      listing.isFeatured                              // Featured listings are always active
+    );
+  };
+  
+  // Filter listings by status using consistent active definition
+  const activeListings = listings?.filter(listing => isListingActive(listing)) || [];
   const pendingConfirmation = listings?.filter(listing => !listing.isConfirmed && listing.confirmationSent) || [];
   const confirmedListings = listings?.filter(listing => listing.isConfirmed) || [];
-  const pastListings = listings?.filter(listing => new Date(listing.createdAt) <= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)) || [];
+  const inactiveListings = listings?.filter(listing => !isListingActive(listing)) || [];
   
   // Determine user's preferred location from their listings
   const userLocation = useMemo(() => {
@@ -117,7 +137,7 @@ export default function Dashboard() {
     // Get the most frequent location
     let mostCommon = "Leeds, UK";
     let maxCount = 0;
-    for (const [location, count] of locationCounts) {
+    for (const [location, count] of Array.from(locationCounts)) {
       if (count > maxCount) {
         maxCount = count;
         mostCommon = location;
@@ -158,20 +178,45 @@ export default function Dashboard() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
           <div>
-            <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900">
-              My Dashboard
-            </h1>
-            <p className="text-gray-600">
-              Manage your car boot sale listings
-            </p>
+            <div className="flex items-center gap-3">
+              <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900">
+                My Dashboard
+              </h1>
+              {user?.isPremium ? (
+                <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white">
+                  <Crown className="w-3 h-3 mr-1" />
+                  Premium
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-gray-600">
+                  Free Tier
+                </Badge>
+              )}
+            </div>
+            <div className="mt-2">
+              <p className="text-gray-600">
+                Manage your car boot sale listings
+              </p>
+              {user && !user.isPremium && (
+                <div className="mt-2 flex items-center gap-2 text-sm">
+                  <span className="text-gray-500">
+                    Active Listings: {activeListings.length}/1 (Free limit)
+                  </span>
+                  <Link href="/subscribe">
+                    <Button variant="link" className="h-auto p-0 text-primary hover:text-primary/80">
+                      Upgrade for unlimited
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
           
-          <Link href="/list-sale">
-            <Button className="mt-4 md:mt-0 bg-primary hover:bg-primary/90">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create New Listing
-            </Button>
-          </Link>
+          <CreateListingButton 
+            user={user} 
+            currentActiveListingCount={activeListings.length} 
+            onUpgradeClick={() => navigate("/subscribe")}
+          />
         </div>
         
         {/* Weather Forecast Section */}
@@ -193,8 +238,8 @@ export default function Dashboard() {
             <TabsTrigger value="confirmed">
               Confirmed ({confirmedListings.length})
             </TabsTrigger>
-            <TabsTrigger value="past">
-              Past Listings ({pastListings.length})
+            <TabsTrigger value="inactive">
+              Inactive ({inactiveListings.length})
             </TabsTrigger>
           </TabsList>
           
@@ -208,18 +253,24 @@ export default function Dashboard() {
               <TabsContent value="active" className="mt-0">
                 <ListingTable 
                   listings={activeListings} 
+                  user={user}
+                  currentActiveListingCount={activeListings.length}
                   onEdit={(id) => navigate(`/list-sale/edit/${id}`)} 
                   onDelete={(id) => setDeleteId(id)}
                   onConfirm={(id) => handleConfirm(id)}
+                  onUpgradeClick={() => navigate("/subscribe")}
                 />
               </TabsContent>
               
               <TabsContent value="pending" className="mt-0">
                 <ListingTable 
                   listings={pendingConfirmation} 
+                  user={user}
+                  currentActiveListingCount={activeListings.length}
                   onEdit={(id) => navigate(`/list-sale/edit/${id}`)} 
                   onDelete={(id) => setDeleteId(id)}
                   onConfirm={(id) => handleConfirm(id)}
+                  onUpgradeClick={() => navigate("/subscribe")}
                   showConfirmButton
                 />
               </TabsContent>
@@ -227,19 +278,25 @@ export default function Dashboard() {
               <TabsContent value="confirmed" className="mt-0">
                 <ListingTable 
                   listings={confirmedListings} 
+                  user={user}
+                  currentActiveListingCount={activeListings.length}
                   onEdit={(id) => navigate(`/list-sale/edit/${id}`)} 
                   onDelete={(id) => setDeleteId(id)}
                   onConfirm={null}
+                  onUpgradeClick={() => navigate("/subscribe")}
                 />
               </TabsContent>
               
-              <TabsContent value="past" className="mt-0">
+              <TabsContent value="inactive" className="mt-0">
                 <ListingTable 
-                  listings={pastListings} 
-                  onEdit={null}
+                  listings={inactiveListings} 
+                  user={user}
+                  currentActiveListingCount={activeListings.length}
+                  onEdit={(id) => navigate(`/list-sale/edit/${id}`)}
                   onDelete={(id) => setDeleteId(id)}
                   onConfirm={null}
-                  isPast
+                  onUpgradeClick={() => navigate("/subscribe")}
+                  isInactive
                 />
               </TabsContent>
             </>
@@ -280,32 +337,38 @@ export default function Dashboard() {
 
 interface ListingTableProps {
   listings: CarBootSale[];
+  user: any;
+  currentActiveListingCount: number;
   onEdit: ((id: number) => void) | null;
   onDelete: (id: number) => void;
   onConfirm: ((id: number) => void) | null;
+  onUpgradeClick: () => void;
   showConfirmButton?: boolean;
-  isPast?: boolean;
+  isInactive?: boolean;
 }
 
 function ListingTable({ 
   listings, 
+  user,
+  currentActiveListingCount,
   onEdit, 
   onDelete, 
-  onConfirm, 
+  onConfirm,
+  onUpgradeClick,
   showConfirmButton = false,
-  isPast = false
+  isInactive = false
 }: ListingTableProps) {
   if (listings.length === 0) {
     return (
       <div className="bg-gray-50 rounded-lg p-8 text-center">
-        <p className="text-gray-500 mb-4">You don't have any {isPast ? 'past' : ''} listings {isPast ? '' : 'yet'}.</p>
-        {!isPast && (
-          <Link href="/list-sale">
-            <Button className="bg-primary hover:bg-primary/90">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Your First Listing
-            </Button>
-          </Link>
+        <p className="text-gray-500 mb-4">You don't have any {isInactive ? 'inactive' : ''} listings {isInactive ? '' : 'yet'}.</p>
+        {!isInactive && (
+          <CreateListingButton 
+            user={user} 
+            currentActiveListingCount={currentActiveListingCount} 
+            onUpgradeClick={onUpgradeClick}
+            text="Create Your First Listing"
+          />
         )}
       </div>
     );
@@ -348,7 +411,7 @@ function ListingTable({
               </td>
               <td className="px-4 py-4 whitespace-nowrap">
                 <div className="text-sm text-gray-900">
-                  {`${listing.dayOfWeek.charAt(0).toUpperCase() + listing.dayOfWeek.slice(1)}`}
+                  {listing.daysOfWeek.map(day => day.charAt(0).toUpperCase() + day.slice(1)).join(', ')}
                   <span className="text-gray-500 ml-1">
                     {`${listing.startTime} - ${listing.endTime}`}
                   </span>
@@ -413,6 +476,45 @@ function ListingTable({
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// Component to handle create listing button with tier restrictions
+interface CreateListingButtonProps {
+  user: any;
+  currentActiveListingCount: number;
+  onUpgradeClick: () => void;
+  text?: string;
+}
+
+function CreateListingButton({ user, currentActiveListingCount, onUpgradeClick, text }: CreateListingButtonProps) {
+  // If user is premium or has no active listings yet, show regular create button
+  if (!user || user.isPremium || currentActiveListingCount === 0) {
+    return (
+      <Link href="/list-sale">
+        <Button className="mt-4 md:mt-0 bg-primary hover:bg-primary/90" data-testid="button-create-listing">
+          <PlusCircle className="mr-2 h-4 w-4" />
+          {text || "Create New Listing"}
+        </Button>
+      </Link>
+    );
+  }
+
+  // For non-premium users at their limit, show upgrade prompt
+  return (
+    <div className="mt-4 md:mt-0 flex flex-col items-end gap-2">
+      <Button 
+        onClick={onUpgradeClick}
+        className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white" 
+        data-testid="button-upgrade-to-create"
+      >
+        <Crown className="mr-2 h-4 w-4" />
+        Upgrade to Create More
+      </Button>
+      <p className="text-xs text-gray-500 max-w-48 text-right">
+        Free accounts are limited to 1 active listing. Upgrade to Premium for unlimited listings.
+      </p>
     </div>
   );
 }

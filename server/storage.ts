@@ -33,6 +33,15 @@ export interface IStorage {
   // Get car boot sales by user
   getCarBootSalesByUser(userId: number): Promise<CarBootSale[]>;
   
+  // Get active car boot sales by user (for free tier limits)
+  getActiveCarBootSalesByUser(userId: number): Promise<CarBootSale[]>;
+  
+  // Count active car boot sales by user (for free tier limits)
+  countActiveCarBootSalesByUser(userId: number): Promise<number>;
+  
+  // Create car boot sale with atomic free tier checking
+  createCarBootSaleWithLimitCheck(sale: InsertCarBootSale, userId: number, isPremium: boolean): Promise<{ success: false; error: string; code: string } | { success: true; data: CarBootSale }>;
+  
   // Get car boot sales that need reminders
   getCarBootSalesNeedingReminders(): Promise<CarBootSale[]>;
   
@@ -447,6 +456,67 @@ export class MemStorage implements IStorage {
     return Array.from(this.carBootSales.values())
       .filter(sale => sale.userId === userId)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+  
+  // Helper method to determine if a listing is "active" for free tier purposes
+  isListingActive(sale: CarBootSale): boolean {
+    const now = new Date();
+    const sixtyDaysAgo = new Date(now.getTime() - (60 * 24 * 60 * 60 * 1000)); // 60 days ago
+    
+    // A listing is considered "active" if:
+    // 1. It was created within the last 60 days (ongoing regular events)
+    // 2. OR it's confirmed for upcoming events (regardless of creation date)
+    // 3. OR it's featured (premium boost)
+    
+    return (
+      sale.createdAt >= sixtyDaysAgo ||  // Created within last 60 days
+      sale.isConfirmed ||                // Confirmed for upcoming events
+      sale.isFeatured                    // Featured listings are always active
+    );
+  }
+  
+  // Get active car boot sales by user (for free tier limits)
+  async getActiveCarBootSalesByUser(userId: number): Promise<CarBootSale[]> {
+    return Array.from(this.carBootSales.values())
+      .filter(sale => sale.userId === userId && this.isListingActive(sale))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+  
+  // Count active car boot sales by user (for free tier limits)
+  async countActiveCarBootSalesByUser(userId: number): Promise<number> {
+    return Array.from(this.carBootSales.values())
+      .filter(sale => sale.userId === userId && this.isListingActive(sale))
+      .length;
+  }
+  
+  // Create car boot sale with atomic free tier checking
+  async createCarBootSaleWithLimitCheck(
+    sale: InsertCarBootSale, 
+    userId: number, 
+    isPremium: boolean
+  ): Promise<{ success: false; error: string; code: string } | { success: true; data: CarBootSale }> {
+    // For non-premium users, check active listing limit atomically
+    if (!isPremium) {
+      const activeListingsCount = await this.countActiveCarBootSalesByUser(userId);
+      if (activeListingsCount >= 5) {
+        return {
+          success: false,
+          error: "Free accounts are limited to 5 active listings. Upgrade to Premium for unlimited listings.",
+          code: "UPGRADE_REQUIRED"
+        };
+      }
+    }
+    
+    // Create the listing if checks pass
+    const newSale = await this.createCarBootSale(sale);
+    
+    // Set the user ID
+    const updatedSale = await this.updateCarBootSale(newSale.id, { userId });
+    
+    return {
+      success: true,
+      data: updatedSale || newSale
+    };
   }
   
   // Get car boot sales that need reminders (2 days before event)
