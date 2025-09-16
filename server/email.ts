@@ -219,11 +219,25 @@ function getWelcomeEmailTemplate(userName: string) {
   return { html, text };
 }
 
-// Payment receipt email template
-function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate: Date) {
+// Enhanced payment receipt data interface
+export interface PaymentReceiptData {
+  amount: number;
+  currency: string;
+  renewalDate: Date;
+  invoiceUrl?: string;
+  invoiceNumber?: string;
+  paymentDate: Date;
+  billingReason: string;
+}
+
+// Payment receipt email template with enhanced features
+function getPaymentReceiptTemplate(userName: string, receiptData: PaymentReceiptData) {
+  const { amount, currency, renewalDate, invoiceUrl, invoiceNumber, paymentDate, billingReason } = receiptData;
+  
+  // Use dynamic currency formatting
   const formattedAmount = new Intl.NumberFormat('en-GB', { 
     style: 'currency', 
-    currency: 'GBP' 
+    currency: currency 
   }).format(amount);
   
   const formattedRenewalDate = new Intl.DateTimeFormat('en-GB', { 
@@ -232,6 +246,19 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
     month: 'long', 
     day: 'numeric' 
   }).format(renewalDate);
+  
+  const formattedPaymentDate = new Intl.DateTimeFormat('en-GB', {
+    year: 'numeric',
+    month: 'long', 
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(paymentDate);
+  
+  // Determine payment type for better UX
+  const paymentType = billingReason === 'subscription_create' ? 'Initial Payment' : 
+                     billingReason === 'subscription_cycle' ? 'Renewal Payment' : 
+                     'Subscription Payment';
   
   const html = `
     <!DOCTYPE html>
@@ -270,8 +297,16 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
               <span>${formattedAmount}</span>
             </div>
             <div class="receipt-item">
+              <span>Payment Type</span>
+              <span>${paymentType}</span>
+            </div>
+            ${invoiceNumber ? `<div class="receipt-item">
+              <span>Invoice Number</span>
+              <span>${invoiceNumber}</span>
+            </div>` : ''}
+            <div class="receipt-item">
               <span>Payment Date</span>
-              <span>${new Intl.DateTimeFormat('en-GB').format(new Date())}</span>
+              <span>${formattedPaymentDate}</span>
             </div>
             <div class="receipt-item">
               <span>Next Renewal</span>
@@ -282,6 +317,10 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
               <span>${formattedAmount}</span>
             </div>
           </div>
+          
+          ${invoiceUrl ? `<div style="text-align: center; margin: 20px 0;">
+            <a href="${invoiceUrl}" class="button" style="background-color: #6b7280; color: white; text-decoration: none;">View Official Invoice</a>
+          </div>` : ''}
           
           <div class="premium-benefits">
             <h3>✨ Your Premium Benefits:</h3>
@@ -302,11 +341,14 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
           <p><strong>Need to manage your subscription?</strong> Visit your <a href="${process.env.APP_URL || 'http://localhost:5000'}/account">account settings</a> to update billing information or modify your plan.</p>
           
           <p>Your premium features are now active and will remain so until ${formattedRenewalDate}. We'll send you a reminder before renewal.</p>
+          
+          ${invoiceUrl ? `<p><strong>Official Receipt:</strong> You can view and download your official invoice at <a href="${invoiceUrl}">this link</a> for your records.</p>` : ''}
         </div>
         
         <div class="footer">
           <p>Car Boot Sales UK - Premium Subscription Service</p>
           <p>Questions about your payment? Contact us at billing@carbootsales.uk</p>
+          ${invoiceNumber ? `<p>Reference: ${invoiceNumber}</p>` : ''}
           <p>This receipt was sent to: ${userName}</p>
         </div>
       </div>
@@ -323,7 +365,8 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
     
     PAYMENT SUMMARY:
     Premium Subscription (Annual): ${formattedAmount}
-    Payment Date: ${new Intl.DateTimeFormat('en-GB').format(new Date())}
+    Payment Type: ${paymentType}
+    ${invoiceNumber ? `Invoice Number: ${invoiceNumber}\n    ` : ''}Payment Date: ${formattedPaymentDate}
     Next Renewal: ${formattedRenewalDate}
     Total Paid: ${formattedAmount}
     
@@ -338,8 +381,10 @@ function getPaymentReceiptTemplate(userName: string, amount: number, renewalDate
     Your premium features are now active until ${formattedRenewalDate}.
     
     Manage your subscription: ${process.env.APP_URL || 'http://localhost:5000'}/account
+    ${invoiceUrl ? `\n    Official Invoice: ${invoiceUrl}` : ''}
     
     Questions? Contact billing@carbootsales.uk
+    ${invoiceNumber ? `Reference: ${invoiceNumber}` : ''}
     
     Car Boot Sales UK Team
   `;
@@ -382,15 +427,24 @@ export async function sendWelcomeEmail(
 export async function sendPaymentReceiptEmail(
   to: string, 
   userName: string, 
-  amount: number, 
-  renewalDate: Date
+  receiptData: PaymentReceiptData
 ): Promise<boolean> {
-  const { html, text } = getPaymentReceiptTemplate(userName, amount, renewalDate);
+  const { html, text } = getPaymentReceiptTemplate(userName, receiptData);
+  
+  // Use dynamic currency in subject line
+  const formattedAmount = new Intl.NumberFormat('en-GB', { 
+    style: 'currency', 
+    currency: receiptData.currency 
+  }).format(receiptData.amount);
+  
+  const subject = receiptData.invoiceNumber 
+    ? `Payment Receipt - ${formattedAmount} - Invoice ${receiptData.invoiceNumber} - Car Boot Sales UK`
+    : `Payment Receipt - ${formattedAmount} - Car Boot Sales UK`;
   
   return await sendEmail({
     to,
     from: process.env.FROM_EMAIL || 'billing@carbootsales.uk',
-    subject: `Payment Receipt - ${new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(amount)} - Car Boot Sales UK`,
+    subject,
     html,
     text
   });

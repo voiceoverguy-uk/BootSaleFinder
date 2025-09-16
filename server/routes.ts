@@ -7,7 +7,7 @@ import { ZodError } from "zod-validation-error";
 import bcrypt from "bcrypt";
 import { weatherKitService } from "./weatherkit";
 import * as crypto from "crypto";
-import { sendConfirmationEmail, sendWelcomeEmail } from "./email";
+import { sendConfirmationEmail, sendWelcomeEmail, sendPaymentReceiptEmail, type PaymentReceiptData } from "./email";
 import Stripe from "stripe";
 import express from "express";
 
@@ -34,6 +34,10 @@ interface GeocodeResult {
 
 const geocodeCache = new Map<string, GeocodeResult>();
 const GEOCODE_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+
+// In-memory cache for processed webhook events (idempotency protection)
+const processedWebhookEvents = new Set<string>();
+const WEBHOOK_CACHE_SIZE_LIMIT = 10000; // Prevent memory leaks
 
 // Middleware to check if user is authenticated
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
@@ -448,6 +452,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       switch (event.type) {
         case 'invoice.payment_succeeded':
           const invoice = event.data.object as any;
+          
+          // IDEMPOTENCY PROTECTION: Check if we've already processed this event
+          const eventKey = `${event.type}-${event.id}-${invoice.id}`;
+          if (processedWebhookEvents.has(eventKey)) {
+            console.log(`Skipping duplicate webhook event: ${eventKey}`);
+            break;
+          }
+          
+          // Add to processed events cache
+          processedWebhookEvents.add(eventKey);
+          
+          // Prevent memory leaks by maintaining cache size
+          if (processedWebhookEvents.size > WEBHOOK_CACHE_SIZE_LIMIT) {
+            // Remove oldest entries (simple FIFO approach)
+            const entries = Array.from(processedWebhookEvents);
+            entries.slice(0, 1000).forEach(entry => processedWebhookEvents.delete(entry));
+          }
+          
           if (invoice.subscription) {
             // Handle both initial and recurring subscription payments
             const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription.id;
@@ -468,13 +490,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 subscriptionRenewsAt: retrievedSubscription.current_period_end ? new Date(retrievedSubscription.current_period_end * 1000) : undefined,
               });
               
+              // Send payment receipt email after successful payment processing
+              try {
+                // CRITICAL FIX: Use actual invoice data instead of defaulting to £25
+                if (!invoice.amount_paid || invoice.amount_paid <= 0) {
+                  console.log(`Skipping receipt email for £0 or invalid amount. Invoice ${invoice.id}, amount: ${invoice.amount_paid}`);
+                } else {
+                  // Use actual currency and amount from invoice
+                  const currency = invoice.currency || 'gbp';
+                  const amountInMajorUnits = invoice.amount_paid / 100; // Convert from smallest currency unit
+                  
+                  // CRITICAL FIX: Use actual renewal date from subscription, no fallback
+                  if (!retrievedSubscription.current_period_end) {
+                    console.warn(`No renewal date available for subscription ${subscriptionId}. Skipping receipt email.`);
+                  } else {
+                    const renewalDate = new Date(retrievedSubscription.current_period_end * 1000);
+                    
+                    // Enhanced receipt data
+                    const receiptData = {
+                      amount: amountInMajorUnits,
+                      currency: currency.toUpperCase(),
+                      renewalDate,
+                      invoiceUrl: invoice.hosted_invoice_url,
+                      invoiceNumber: invoice.number,
+                      paymentDate: new Date(invoice.created * 1000),
+                      billingReason: invoice.billing_reason || 'unknown'
+                    };
+                    
+                    // Send payment receipt email with enhanced data
+                    const emailSent = await sendPaymentReceiptEmail(
+                      user.email,
+                      user.username,
+                      receiptData
+                    );
+                    
+                    if (emailSent) {
+                      console.log(`Payment receipt email sent successfully to ${user.email} for user ${user.id}. Amount: ${amountInMajorUnits} ${currency.toUpperCase()}, Invoice: ${invoice.number}`);
+                    } else {
+                      console.warn(`Failed to send payment receipt email to ${user.email} for user ${user.id} - email service may not be configured`);
+                    }
+                  }
+                }
+              } catch (emailError) {
+                console.error(`Error sending payment receipt email to user ${user.id}:`, emailError);
+                // Continue processing - don't fail the webhook if email fails
+              }
+              
               const billingReason = invoice.billing_reason || 'unknown';
               if (billingReason === 'subscription_create') {
-                console.log(`Initial subscription payment succeeded for user ${user.id}`);
+                console.log(`Initial subscription payment succeeded for user ${user.id} - premium activated`);
               } else if (billingReason === 'subscription_cycle') {
-                console.log(`Subscription renewed for user ${user.id}`);
+                console.log(`Subscription renewed for user ${user.id} - premium extended`);
               } else {
-                console.log(`Subscription payment succeeded (${billingReason}) for user ${user.id}`);
+                console.log(`Subscription payment succeeded (${billingReason}) for user ${user.id} - premium status updated`);
               }
             }
           }
