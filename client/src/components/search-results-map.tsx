@@ -363,7 +363,7 @@ export function SearchResultsMap({
               <div class="p-3 max-w-sm">
                 <h3 class="font-bold text-lg mb-2">${sale.name}</h3>
                 <p class="text-sm text-gray-600 mb-2">📍 ${sale.address}</p>
-                <p class="text-sm mb-2"><strong>Day:</strong> ${sale.dayOfWeek.charAt(0).toUpperCase() + sale.dayOfWeek.slice(1)}</p>
+                <p class="text-sm mb-2"><strong>Day:</strong> ${sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0].charAt(0).toUpperCase() + sale.daysOfWeek[0].slice(1) : 'Daily'}</p>
                 <p class="text-sm mb-2"><strong>Time:</strong> ${sale.startTime} - ${sale.endTime}</p>
                 <p class="text-sm mb-2"><strong>Car:</strong> £${sale.carPrice} | <strong>Van:</strong> £${sale.vanPrice}</p>
                 ${sale.freeParking ? '<p class="text-sm text-green-600 mb-2">✅ Free parking</p>' : ''}

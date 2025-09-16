@@ -305,7 +305,7 @@ export function ComprehensiveWeatherForecast({ location, dayOfWeek, saleDate, la
         <div className="flex items-center justify-between">
           <CardTitle className="text-xl font-bold flex items-center gap-2">
             <MapPin className="h-5 w-5 text-primary" />
-            Weather Forecast for {dayOfWeek.charAt(0).toUpperCase() + dayOfWeek.slice(1)}
+            Weather Forecast for {dayOfWeek && dayOfWeek.charAt ? dayOfWeek.charAt(0).toUpperCase() + dayOfWeek.slice(1) : 'Today'}
           </CardTitle>
           <Button
             variant="ghost"
