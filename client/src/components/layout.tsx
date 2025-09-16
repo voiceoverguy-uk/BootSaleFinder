@@ -10,7 +10,8 @@ import {
   UserCircle,
   LogOut,
   Home,
-  Calendar
+  Calendar,
+  Crown
 } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 interface LayoutProps {
@@ -138,7 +140,15 @@ export default function Layout({ children }: LayoutProps) {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                    <DropdownMenuLabel className="flex items-center justify-between">
+                      <span>My Account</span>
+                      {user?.isPremium && (
+                        <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs">
+                          <Crown className="w-3 h-3 mr-1" />
+                          Premium
+                        </Badge>
+                      )}
+                    </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate('/dashboard')}>
                       <UserCircle className="mr-2 h-4 w-4" />

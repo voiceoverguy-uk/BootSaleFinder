@@ -551,9 +551,16 @@ export default function ListingForm() {
                       </FormControl>
                       <FormDescription className="flex justify-between items-center">
                         <span>Tell visitors what makes your car boot sale special</span>
-                        <span className={`text-sm ${descriptionWordCount > 100 ? 'text-red-500' : 'text-gray-500'}`}>
-                          {descriptionWordCount}/100 words
-                        </span>
+                        {user?.isPremium ? (
+                          <span className="text-sm text-green-600 font-medium">
+                            <Crown className="w-3 h-3 inline mr-1" />
+                            Unlimited words (Premium)
+                          </span>
+                        ) : (
+                          <span className={`text-sm ${descriptionWordCount > 100 ? 'text-red-500' : 'text-gray-500'}`}>
+                            {descriptionWordCount}/100 words
+                          </span>
+                        )}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -1125,7 +1132,16 @@ export default function ListingForm() {
                     name="images"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Photo (1 image allowed)</FormLabel>
+                        <FormLabel>
+                          {user?.isPremium ? (
+                            <span className="flex items-center">
+                              Photo (up to 10 images) 
+                              <Crown className="w-4 h-4 ml-1 text-yellow-500" />
+                            </span>
+                          ) : (
+                            "Photo (1 image allowed)"
+                          )}
+                        </FormLabel>
                         <FormControl>
                           <div className="w-full">
                             {selectedImage ? (
@@ -1198,7 +1214,14 @@ export default function ListingForm() {
                           </div>
                         </FormControl>
                         <FormDescription>
-                          Add a photo to help attract more visitors to your sale. Free accounts can upload 1 image.
+                          {user?.isPremium ? (
+                            <span className="text-green-600">
+                              <Crown className="w-3 h-3 inline mr-1" />
+                              Premium Feature: Upload up to 10 high-quality images to showcase your sale!
+                            </span>
+                          ) : (
+                            "Add a photo to help attract more visitors to your sale. Free accounts can upload 1 image."
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

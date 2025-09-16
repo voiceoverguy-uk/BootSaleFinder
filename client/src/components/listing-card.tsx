@@ -17,7 +17,9 @@ export default function ListingCard({ sale }: ListingCardProps) {
   const isOwner = user && user.id === sale.userId;
   
   // Convert day name to proper case
-  const dayName = capitalizeFirstLetter(sale.dayOfWeek);
+  const dayName = sale.daysOfWeek && sale.daysOfWeek.length > 0 
+    ? capitalizeFirstLetter(sale.daysOfWeek[0]) 
+    : "Daily";
   
   // Get the image for this listing - either uploaded by user or fallback
   const getListingImage = () => {

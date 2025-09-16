@@ -178,26 +178,35 @@ export default function Dashboard() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
               <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900">
                 My Dashboard
               </h1>
-              {user?.isPremium ? (
-                <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white">
-                  <Crown className="w-3 h-3 mr-1" />
-                  Premium
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-gray-600">
-                  Free Tier
-                </Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {user?.isPremium ? (
+                  <div className="flex items-center gap-2">
+                    <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white shadow-lg">
+                      <Crown className="w-3 h-3 mr-1" />
+                      Premium Active
+                    </Badge>
+                    {user.subscriptionRenewsAt && (
+                      <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                        Renews {format(new Date(user.subscriptionRenewsAt), "MMM d, yyyy")}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <Badge variant="outline" className="text-gray-600">
+                    Free Tier
+                  </Badge>
+                )}
+              </div>
             </div>
             <div className="mt-2">
               <p className="text-gray-600">
                 Manage your car boot sale listings
               </p>
-              {user && !user.isPremium && (
+              {user && !user.isPremium ? (
                 <div className="mt-2 flex items-center gap-2 text-sm">
                   <span className="text-gray-500">
                     Active Listings: {activeListings.length}/1 (Free limit)
@@ -208,7 +217,14 @@ export default function Dashboard() {
                     </Button>
                   </Link>
                 </div>
-              )}
+              ) : user?.isPremium ? (
+                <div className="mt-2 flex items-center gap-2 text-sm">
+                  <span className="text-green-600 font-medium">
+                    <Crown className="w-4 h-4 inline mr-1" />
+                    Unlimited Listings • Premium Features Active
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
           

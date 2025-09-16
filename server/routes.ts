@@ -448,8 +448,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       switch (event.type) {
         case 'invoice.payment_succeeded':
           const invoice = event.data.object as any;
-          if (invoice.subscription && invoice.billing_reason === 'subscription_cycle') {
-            // Recurring payment succeeded
+          if (invoice.subscription) {
+            // Handle both initial and recurring subscription payments
             const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription.id;
             const subscriptionResponse = await stripe.subscriptions.retrieve(subscriptionId);
             const retrievedSubscription = subscriptionResponse as any;
@@ -459,14 +459,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const user = await storage.getUserByStripeCustomerId(customerId);
             
             if (user) {
-              // Handle subscription data with type assertion
+              // Update user with subscription details and store subscription ID
               await storage.updateUser(user.id, {
                 subscriptionStatus: 'active',
                 isPremium: true,
+                stripeSubscriptionId: subscriptionId,
                 premiumUntil: retrievedSubscription.current_period_end ? new Date(retrievedSubscription.current_period_end * 1000) : undefined,
                 subscriptionRenewsAt: retrievedSubscription.current_period_end ? new Date(retrievedSubscription.current_period_end * 1000) : undefined,
               });
-              console.log(`Subscription renewed for user ${user.id}`);
+              
+              const billingReason = invoice.billing_reason || 'unknown';
+              if (billingReason === 'subscription_create') {
+                console.log(`Initial subscription payment succeeded for user ${user.id}`);
+              } else if (billingReason === 'subscription_cycle') {
+                console.log(`Subscription renewed for user ${user.id}`);
+              } else {
+                console.log(`Subscription payment succeeded (${billingReason}) for user ${user.id}`);
+              }
             }
           }
           break;
@@ -1166,7 +1175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: result.error,
           code: result.code,
           currentActiveListings: activeCount,
-          maxActiveListings: 5,
+          maxActiveListings: 1,
           isPremium: user.isPremium || false
         });
       }

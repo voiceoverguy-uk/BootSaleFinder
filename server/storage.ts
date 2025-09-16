@@ -498,10 +498,10 @@ export class MemStorage implements IStorage {
     // For non-premium users, check active listing limit atomically
     if (!isPremium) {
       const activeListingsCount = await this.countActiveCarBootSalesByUser(userId);
-      if (activeListingsCount >= 5) {
+      if (activeListingsCount >= 1) {
         return {
           success: false,
-          error: "Free accounts are limited to 5 active listings. Upgrade to Premium for unlimited listings.",
+          error: "Free accounts are limited to 1 active listing. Upgrade to Premium for unlimited listings.",
           code: "UPGRADE_REQUIRED"
         };
       }
