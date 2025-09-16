@@ -116,6 +116,54 @@ export function SearchResultsMap({
         streetViewControl: false,
         fullscreenControl: true,
         zoomControl: true,
+        clickableIcons: false, // Disable clicks on POI markers
+        styles: [
+          // Hide or minimize POI labels and markers
+          {
+            featureType: 'poi',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.business',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.attraction',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.government',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.medical',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.park',
+            stylers: [{ visibility: 'simplified' }] // Keep parks visible but simplified
+          },
+          {
+            featureType: 'poi.place_of_worship',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.school',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'poi.sports_complex',
+            stylers: [{ visibility: 'off' }]
+          },
+          {
+            featureType: 'transit',
+            stylers: [{ visibility: 'simplified' }] // Keep transit visible but simplified
+          },
+          {
+            featureType: 'transit.station',
+            stylers: [{ visibility: 'off' }]
+          }
+        ]
       });
 
       // Store map instance and other tools in refs
