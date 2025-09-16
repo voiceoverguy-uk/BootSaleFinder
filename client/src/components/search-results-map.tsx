@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPin, AlertCircle, Car } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CarBootSale } from '@shared/schema';
+import { useLocation } from 'wouter';
 
 interface SearchResultsMapProps {
   searchLocation: string;
@@ -26,6 +27,7 @@ export function SearchResultsMap({
   height = '400px' 
 }: SearchResultsMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
+  const [, setLocation] = useLocation();
   
   // State management
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -120,6 +122,13 @@ export function SearchResultsMap({
       mapInstanceRef.current = map;
       geocoderRef.current = new window.google.maps.Geocoder();
       infoWindowRef.current = new window.google.maps.InfoWindow();
+
+      // Add map click listener to auto-close popups when clicking outside
+      map.addListener('click', () => {
+        if (infoWindowRef.current) {
+          infoWindowRef.current.close();
+        }
+      });
 
       console.log('Google Map initialized successfully');
       
@@ -359,25 +368,74 @@ export function SearchResultsMap({
 
           // Add click listener for info window
           marker.addListener('click', () => {
+            // Create enhanced clickable popup content
             const content = `
-              <div class="p-3 max-w-sm">
-                <h3 class="font-bold text-lg mb-2">${sale.name}</h3>
-                <p class="text-sm text-gray-600 mb-2">📍 ${sale.address}</p>
-                <p class="text-sm mb-2"><strong>Day:</strong> ${sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0].charAt(0).toUpperCase() + sale.daysOfWeek[0].slice(1) : 'Daily'}</p>
-                <p class="text-sm mb-2"><strong>Time:</strong> ${sale.startTime} - ${sale.endTime}</p>
-                <p class="text-sm mb-2"><strong>Car:</strong> £${sale.carPrice} | <strong>Van:</strong> £${sale.vanPrice}</p>
-                ${sale.freeParking ? '<p class="text-sm text-green-600 mb-2">✅ Free parking</p>' : ''}
-                ${sale.hasCatering ? '<p class="text-sm text-blue-600 mb-2">🍕 Catering available</p>' : ''}
-                <div class="mt-3">
-                  <a href="/listing/${sale.id}" class="inline-block px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 text-decoration-none">
-                    View Details
-                  </a>
+              <div class="popup-content-wrapper" style="cursor: pointer; transition: all 0.2s ease;">
+                <div class="p-3 max-w-sm hover:bg-gray-50 rounded-lg" data-listing-id="${sale.id}">
+                  <div class="popup-header mb-2">
+                    <h3 class="font-bold text-lg text-blue-600 hover:text-blue-800">${sale.name}</h3>
+                    <p class="text-xs text-gray-500">Click anywhere to view details</p>
+                  </div>
+                  <p class="text-sm text-gray-600 mb-2">📍 ${sale.address}</p>
+                  <p class="text-sm mb-2"><strong>Day:</strong> ${sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0].charAt(0).toUpperCase() + sale.daysOfWeek[0].slice(1) : 'Daily'}</p>
+                  <p class="text-sm mb-2"><strong>Time:</strong> ${sale.startTime} - ${sale.endTime}</p>
+                  <p class="text-sm mb-2"><strong>Car:</strong> £${sale.carPrice} | <strong>Van:</strong> £${sale.vanPrice}</p>
+                  ${sale.freeParking ? '<p class="text-sm text-green-600 mb-2">✅ Free parking</p>' : ''}
+                  ${sale.hasCatering ? '<p class="text-sm text-blue-600 mb-2">🍕 Catering available</p>' : ''}
+                  <div class="mt-3 flex justify-between items-center">
+                    <button class="view-details-btn px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors">
+                      View Full Details →
+                    </button>
+                    <span class="text-xs text-gray-400">Click to open</span>
+                  </div>
                 </div>
               </div>
             `;
             
             infoWindowRef.current.setContent(content);
             infoWindowRef.current.open(mapInstanceRef.current, marker);
+
+            // Add click listener to the InfoWindow content after it's added to DOM
+            const addClickListeners = () => {
+              // Wait for content to be added to DOM
+              setTimeout(() => {
+                const popupWrapper = document.querySelector('.popup-content-wrapper');
+                const viewDetailsBtn = document.querySelector('.view-details-btn');
+                
+                if (popupWrapper) {
+                  // Make entire popup clickable
+                  popupWrapper.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log(`Navigating to listing ${sale.id} from popup click`);
+                    setLocation(`/listing/${sale.id}`);
+                  });
+
+                  // Add hover effects
+                  popupWrapper.addEventListener('mouseenter', () => {
+                    popupWrapper.style.transform = 'scale(1.02)';
+                    popupWrapper.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+                  });
+
+                  popupWrapper.addEventListener('mouseleave', () => {
+                    popupWrapper.style.transform = 'scale(1)';
+                    popupWrapper.style.boxShadow = 'none';
+                  });
+                }
+
+                if (viewDetailsBtn) {
+                  // Ensure button click also works
+                  viewDetailsBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log(`Navigating to listing ${sale.id} from button click`);
+                    setLocation(`/listing/${sale.id}`);
+                  });
+                }
+              }, 100);
+            };
+
+            addClickListeners();
           });
 
           // Store the marker immediately after creation
