@@ -14,6 +14,7 @@ import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import ConfirmEmail from "@/pages/confirm-email";
+import Subscribe from "@/pages/subscribe";
 
 function Router() {
   return (
@@ -30,6 +31,9 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/confirm-email" component={ConfirmEmail} />
+      
+      {/* Subscription pages */}
+      <Route path="/subscribe" component={Subscribe} />
       
       {/* Fallback to 404 */}
       <Route component={NotFound} />

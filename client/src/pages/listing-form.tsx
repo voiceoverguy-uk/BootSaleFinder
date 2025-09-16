@@ -1386,6 +1386,7 @@ export default function ListingForm() {
                         size="lg"
                         className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
                         data-testid="button-upgrade-premium"
+                        onClick={() => setLocation("/subscribe")}
                       >
                         <Crown className="mr-2 h-5 w-5" />
                         Upgrade to Premium – £25/year

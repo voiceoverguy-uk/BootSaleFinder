@@ -9,6 +9,10 @@ import ConnectPgSimple from "connect-pg-simple";
 const PgSession = ConnectPgSimple(session);
 
 const app = express();
+// CRITICAL: Add raw body parsing middleware specifically for Stripe webhooks
+// This must be added BEFORE any routes that need it and before express.json()
+app.use('/api/stripe/webhook', express.raw({type: 'application/json'}));
+
 // Increase body size limit to 10MB to accommodate image uploads
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: false, limit: '10mb' }));
