@@ -1365,7 +1365,7 @@ export default function ListingForm() {
                             Premium Features
                           </h2>
                           <p className="text-sm text-gray-600">
-                            Unlock powerful tools to grow your car boot sale
+                            Unlock powerful tools to grow your Car Boot Sale
                           </p>
                         </div>
                       </div>

@@ -227,7 +227,7 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
             <div className="order-2 md:order-1">
-              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 text-gray-900">Grow your car boot sale!</h2>
+              <h2 className="font-heading text-3xl md:text-4xl font-bold mb-6 text-gray-900">Grow your Car Boot Sale!</h2>
               <p className="text-gray-600 mb-8 text-lg">Premium features to maximize your event's attendance and create a professional listing that stands out.</p>
               
               <ul className="space-y-5 mb-10">
