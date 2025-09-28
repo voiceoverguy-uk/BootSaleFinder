@@ -88,7 +88,7 @@ export default function ListingDetail() {
                   />
                   <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
                     <Badge className="bg-primary text-white text-sm px-3 py-1 pointer-events-auto">
-                      {capitalizeFirstLetter(sale.dayOfWeek)}
+                      {sale.daysOfWeek && sale.daysOfWeek.length > 0 ? capitalizeFirstLetter(sale.daysOfWeek[0]) : 'Daily'}
                     </Badge>
                     {sale.isPremium && (
                       <Badge className="bg-amber-500 text-white text-sm px-3 py-1 pointer-events-auto">
@@ -96,7 +96,7 @@ export default function ListingDetail() {
                       </Badge>
                     )}
                     {(() => {
-                      const weekendStatus = getWeekendStatus(sale.dayOfWeek);
+                      const weekendStatus = getWeekendStatus(sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : '');
                       if (weekendStatus.status === 'happening-this-weekend') {
                         return (
                           <Badge className="bg-green-600 text-white text-sm px-3 py-1 font-medium pointer-events-auto" data-testid="badge-weekend-status">
@@ -212,11 +212,11 @@ export default function ListingDetail() {
                 )}
                 
                 {/* Comprehensive Weather Forecast */}
-                {sale.location && sale.dayOfWeek && (
+                {sale.location && sale.daysOfWeek && sale.daysOfWeek.length > 0 && (
                   <div className="mb-6">
                     <ComprehensiveWeatherForecast
                       location={sale.location}
-                      dayOfWeek={sale.dayOfWeek}
+                      dayOfWeek={sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : ''}
                       latitude={sale.latitude}
                       longitude={sale.longitude}
                     />
@@ -235,7 +235,7 @@ export default function ListingDetail() {
                       <li className="flex items-center">
                         <Clock className="h-5 w-5 mr-3 text-primary" />
                         <span>
-                          {sale.startTime} - {sale.endTime} every {capitalizeFirstLetter(sale.dayOfWeek)}
+                          {sale.startTime} - {sale.endTime} every {sale.daysOfWeek && sale.daysOfWeek.length > 0 ? capitalizeFirstLetter(sale.daysOfWeek[0]) : 'day'}
                         </span>
                       </li>
                       <li className="flex items-center">
