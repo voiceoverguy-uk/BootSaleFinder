@@ -329,7 +329,7 @@ export function createCalendarEvent(
     name: string;
     location: string;
     address?: string;
-    dayOfWeek: string;
+    daysOfWeek: string[];
     startTime: string;
     endTime: string;
     carPrice: number;
@@ -341,7 +341,7 @@ export function createCalendarEvent(
   },
   siteUrl?: string
 ): CalendarEvent {
-  const eventDate = getNextOccurrence(sale.dayOfWeek);
+  const eventDate = getNextOccurrence(sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : 'saturday');
   const startDate = setTimeOnDate(eventDate, sale.startTime);
   const endDate = setTimeOnDate(eventDate, sale.endTime);
   
