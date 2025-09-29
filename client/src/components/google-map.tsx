@@ -29,36 +29,34 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
 
   // Load Google Maps API
   useEffect(() => {
-    console.log('GoogleMap useEffect running - checking if Google Maps is already loaded');
-    
     if (window.google?.maps) {
-      console.log('Google Maps API already available');
       setMapLoaded(true);
+      setIsLoading(false);
       return;
     }
 
     // Check if script is already being loaded
     const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
     if (existingScript) {
-      console.log('Google Maps script already exists, waiting for it to load');
-      // Define callback and wait
-      window.initMapCallback = () => {
-        console.log('Google Maps API loaded successfully via existing script');
-        setMapLoaded(true);
+      // Poll for Google Maps to be available
+      const pollForGoogleMaps = () => {
+        if (window.google?.maps) {
+          setMapLoaded(true);
+          setIsLoading(false);
+        } else {
+          setTimeout(pollForGoogleMaps, 100);
+        }
       };
+      pollForGoogleMaps();
       return;
     }
 
     const loadGoogleMapsAPI = async () => {
       try {
-        console.log('Loading Google Maps API...');
-        
         // Get API key from server
         const response = await fetch('/api/config');
         const data = await response.json();
         const apiKey = data.googleApiKey;
-
-        console.log('API key retrieved:', apiKey ? 'Yes' : 'No');
 
         if (!apiKey) {
           setMapError('Google Maps API key is missing');
@@ -66,26 +64,40 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
           return;
         }
 
+        // Use a unique callback name for this component instance
+        const callbackName = `googleMapsCallback_${Date.now()}`;
+        
         // Define callback for when API loads
-        window.initMapCallback = () => {
-          console.log('Google Maps API loaded successfully');
+        (window as any)[callbackName] = () => {
           setMapLoaded(true);
+          setIsLoading(false);
+          // Clean up the callback
+          delete (window as any)[callbackName];
         };
 
         // Create script element
         const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initMapCallback`;
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=${callbackName}`;
         script.async = true;
-        script.onerror = (error) => {
-          console.error('Google Maps script failed to load:', error);
+        script.defer = true;
+        script.onerror = () => {
           setMapError('Failed to load Google Maps API');
           setIsLoading(false);
+          delete (window as any)[callbackName];
         };
 
-        console.log('Adding Google Maps script to document');
-        
         // Add to document
         document.head.appendChild(script);
+        
+        // Fallback timeout in case callback never fires
+        setTimeout(() => {
+          if (!window.google?.maps) {
+            setMapError('Google Maps API failed to load within timeout');
+            setIsLoading(false);
+            delete (window as any)[callbackName];
+          }
+        }, 10000);
+        
       } catch (error) {
         console.error('Error loading Google Maps API:', error);
         setMapError('Failed to load Google Maps API');
@@ -94,47 +106,51 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
     };
 
     loadGoogleMapsAPI();
-
-    return () => {
-      console.log('GoogleMap cleanup');
-      window.initMapCallback = () => {};
-    };
   }, []);
 
   // Initialize map when API is loaded
   useEffect(() => {
-    if (!mapLoaded || !mapRef.current || !hasLocationData) return;
+    if (!mapLoaded || !mapRef.current || !hasLocationData) {
+      return;
+    }
 
-    setIsLoading(true);
-
-    // Initialize map
-    const map = new window.google.maps.Map(mapRef.current, {
-      center: { lat: 54.7023545, lng: -3.2765753 }, // Default to center of UK
-      zoom: 14,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: true,
-    });
-
-    // If we have coordinates, use them directly
-    if (latitude && longitude) {
-      const position = { lat: latitude, lng: longitude };
-      
-      map.setCenter(position);
-      
-      new window.google.maps.Marker({
-        map,
-        position,
-        animation: window.google.maps.Animation.DROP,
-      });
-      
+    if (!window.google?.maps) {
+      console.error('Google Maps not available when trying to initialize');
+      setMapError('Google Maps API not properly loaded');
       setIsLoading(false);
       return;
     }
 
-    // Otherwise, if we have an address, geocode it
-    if (address) {
-      try {
+    setIsLoading(true);
+
+    try {
+      // Initialize map
+      const map = new window.google.maps.Map(mapRef.current, {
+        center: { lat: 54.7023545, lng: -3.2765753 }, // Default to center of UK
+        zoom: 14,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true,
+      });
+
+      // If we have coordinates, use them directly
+      if (latitude && longitude) {
+        const position = { lat: latitude, lng: longitude };
+        
+        map.setCenter(position);
+        
+        new window.google.maps.Marker({
+          map,
+          position,
+          animation: window.google.maps.Animation.DROP,
+        });
+        
+        setIsLoading(false);
+        return;
+      }
+
+      // Otherwise, if we have an address, geocode it
+      if (address) {
         const geocoder = new window.google.maps.Geocoder();
         
         // For UK addresses, append "UK" if it's not already included
@@ -185,21 +201,37 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
             });
           }
         });
-      } catch (error) {
-        console.error('Error during geocoding:', error);
-        setMapError('Error processing the map location');
+      } else {
+        // If we only have What3Words
+        if (what3words && what3words.length > 0) {
+          setMapError('Map view unavailable for What3Words location. Use the button below to view on What3Words website.');
+        } else {
+          setMapError('No location information available to display on the map.');
+        }
         setIsLoading(false);
       }
-    } else {
-      // If we only have What3Words
-      if (what3words && what3words.length > 0) {
-        setMapError('Map view unavailable for What3Words location. Use the button below to view on What3Words website.');
-      } else {
-        setMapError('No location information available to display on the map.');
-      }
+    } catch (error) {
+      console.error('Error initializing Google Map:', error);
+      setMapError('Failed to initialize the map');
       setIsLoading(false);
     }
   }, [mapLoaded, address, what3words, latitude, longitude, hasLocationData]);
+
+  // Show a timeout message if loading takes too long - MUST be before any returns
+  useEffect(() => {
+    if (!isLoading || !hasLocationData) {
+      return;
+    }
+    
+    const timeoutId = setTimeout(() => {
+      if (isLoading) {
+        setMapError('Map is taking longer than expected to load. Please try refreshing the page.');
+        setIsLoading(false);
+      }
+    }, 10000); // 10 second timeout
+    
+    return () => clearTimeout(timeoutId);
+  }, [isLoading, hasLocationData]);
 
   // Show loading state
   if (isLoading && hasLocationData) {
@@ -218,20 +250,6 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
       </div>
     );
   }
-  
-  // Show a timeout message if loading takes too long
-  useEffect(() => {
-    if (isLoading && hasLocationData) {
-      const timeoutId = setTimeout(() => {
-        if (isLoading) {
-          setMapError('Map is taking longer than expected to load. Please try refreshing the page.');
-          setIsLoading(false);
-        }
-      }, 10000); // 10 second timeout
-      
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isLoading, hasLocationData]);
 
   // Show error state
   if (mapError) {
