@@ -29,17 +29,36 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
 
   // Load Google Maps API
   useEffect(() => {
+    console.log('GoogleMap useEffect running - checking if Google Maps is already loaded');
+    
     if (window.google?.maps) {
+      console.log('Google Maps API already available');
       setMapLoaded(true);
+      return;
+    }
+
+    // Check if script is already being loaded
+    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
+    if (existingScript) {
+      console.log('Google Maps script already exists, waiting for it to load');
+      // Define callback and wait
+      window.initMapCallback = () => {
+        console.log('Google Maps API loaded successfully via existing script');
+        setMapLoaded(true);
+      };
       return;
     }
 
     const loadGoogleMapsAPI = async () => {
       try {
+        console.log('Loading Google Maps API...');
+        
         // Get API key from server
         const response = await fetch('/api/config');
         const data = await response.json();
         const apiKey = data.googleApiKey;
+
+        console.log('API key retrieved:', apiKey ? 'Yes' : 'No');
 
         if (!apiKey) {
           setMapError('Google Maps API key is missing');
@@ -49,6 +68,7 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
 
         // Define callback for when API loads
         window.initMapCallback = () => {
+          console.log('Google Maps API loaded successfully');
           setMapLoaded(true);
         };
 
@@ -56,11 +76,14 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initMapCallback`;
         script.async = true;
-        script.onerror = () => {
+        script.onerror = (error) => {
+          console.error('Google Maps script failed to load:', error);
           setMapError('Failed to load Google Maps API');
           setIsLoading(false);
         };
 
+        console.log('Adding Google Maps script to document');
+        
         // Add to document
         document.head.appendChild(script);
       } catch (error) {
@@ -73,6 +96,7 @@ export function GoogleMap({ address, what3words, latitude, longitude, className 
     loadGoogleMapsAPI();
 
     return () => {
+      console.log('GoogleMap cleanup');
       window.initMapCallback = () => {};
     };
   }, []);
