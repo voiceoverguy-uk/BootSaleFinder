@@ -80,11 +80,11 @@ export default function ListingDetail() {
                       ? sale.images 
                       : ["/car-boot-sale.jpg"]}
                     alt={sale.name}
-                    className="h-[400px] md:h-[500px]"
+                    className="w-full"
                     showThumbnails={!!(sale.images && sale.images.length > 1)}
                     showCounter={!!(sale.images && sale.images.length > 1)}
                     enableLightbox={true}
-                    aspectRatio="auto"
+                    aspectRatio="16/9"
                   />
                   <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
                     <Badge className="bg-primary text-white text-sm px-3 py-1 pointer-events-auto">
@@ -116,9 +116,9 @@ export default function ListingDetail() {
                 </div>
                 
                 {/* Map next to main image */}
-                <div className="md:col-span-2 flex flex-col md:pl-4">
+                <div className="md:col-span-2 md:pl-4">
                   <h3 className="text-lg font-semibold px-4 pt-4 pb-2">Location</h3>
-                  <div className="flex-grow px-4 pb-4">
+                  <div className="px-4 pb-4">
                     {/* Interactive Google Map */}
                     <div className="rounded-lg border border-gray-100 shadow-sm overflow-hidden h-[240px] relative">
                       <GoogleMap 
