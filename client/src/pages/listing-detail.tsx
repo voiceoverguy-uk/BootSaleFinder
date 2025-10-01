@@ -172,9 +172,9 @@ export default function ListingDetail() {
                 </div>
               </div>
               
-              {/* Sale Name - Moved closer to photo */}
-              <div className="px-6 pt-4 md:px-8 md:pt-6">
-                <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-3">
+              {/* Sale Name - Moved closer to photo with minimal gap */}
+              <div className="px-6 pt-2 md:px-8">
+                <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-2">
                   {sale.name}
                 </h1>
                 
@@ -192,7 +192,7 @@ export default function ListingDetail() {
               </div>
               
               {/* Content */}
-              <div className="p-6 md:p-8 pt-0 md:pt-0">
+              <div className="px-6 md:px-8 pb-6 md:pb-8">
                 
                 {/* Event Announcement from Organiser */}
                 {sale.eventAnnouncement && sale.eventAnnouncement.trim() && (
