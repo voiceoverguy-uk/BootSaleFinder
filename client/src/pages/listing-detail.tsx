@@ -172,8 +172,8 @@ export default function ListingDetail() {
                 </div>
               </div>
               
-              {/* Sale Name - Moved closer to photo with minimal gap */}
-              <div className="px-6 pt-2 md:px-8">
+              {/* Sale Name - Right up against photo/map */}
+              <div className="px-6 md:px-8 -mt-6">
                 <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-2">
                   {sale.name}
                 </h1>
