@@ -172,13 +172,13 @@ export default function ListingDetail() {
                 </div>
               </div>
               
-              {/* Content */}
-              <div className="p-6 md:p-8">
+              {/* Sale Name - Moved closer to photo */}
+              <div className="px-6 pt-4 md:px-8 md:pt-6">
                 <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-3">
                   {sale.name}
                 </h1>
                 
-                <div className="flex items-center text-gray-600 mb-6">
+                <div className="flex items-center text-gray-600 mb-4">
                   <MapPin className="h-5 w-5 mr-2 text-gray-400" />
                   <a 
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sale.address || sale.location)}`}
@@ -189,6 +189,10 @@ export default function ListingDetail() {
                     {sale.address || sale.location}
                   </a>
                 </div>
+              </div>
+              
+              {/* Content */}
+              <div className="p-6 md:p-8 pt-0 md:pt-0">
                 
                 {/* Event Announcement from Organiser */}
                 {sale.eventAnnouncement && sale.eventAnnouncement.trim() && (
@@ -222,11 +226,6 @@ export default function ListingDetail() {
                     />
                   </div>
                 )}
-                
-                {/* Add to Calendar Component */}
-                <div className="mb-6">
-                  <AddToCalendar sale={sale} />
-                </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>
@@ -395,6 +394,11 @@ export default function ListingDetail() {
                     </div>
                   );
                 })()}
+                
+                {/* Add to Calendar Component - Moved to bottom */}
+                <div className="mb-8">
+                  <AddToCalendar sale={sale} />
+                </div>
                 
                 {/* Additional Info is now in the grid above */}
                 
