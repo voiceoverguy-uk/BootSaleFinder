@@ -72,7 +72,7 @@ export default function ListingDetail() {
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
               {/* Header with photo gallery and map side by side */}
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-0">
                 {/* Photo Gallery */}
                 <div className="md:col-span-3 relative">
                   <PhotoGallery
@@ -116,7 +116,7 @@ export default function ListingDetail() {
                 </div>
                 
                 {/* Map next to main image */}
-                <div className="md:col-span-2 flex flex-col">
+                <div className="md:col-span-2 flex flex-col md:pl-4">
                   <h3 className="text-lg font-semibold px-4 pt-4 pb-2">Location</h3>
                   <div className="flex-grow px-4 pb-4">
                     {/* Interactive Google Map */}
@@ -173,7 +173,7 @@ export default function ListingDetail() {
               </div>
               
               {/* Sale Name - Right up against photo/map */}
-              <div className="px-6 md:px-8 -mt-6">
+              <div className="px-6 md:px-8 pt-4">
                 <h1 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 mb-2">
                   {sale.name}
                 </h1>
