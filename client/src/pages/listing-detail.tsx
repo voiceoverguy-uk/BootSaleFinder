@@ -81,8 +81,8 @@ export default function ListingDetail() {
                       : ["/car-boot-sale.jpg"]}
                     alt={sale.name}
                     className="h-[400px] md:h-[500px]"
-                    showThumbnails={true}
-                    showCounter={true}
+                    showThumbnails={!!(sale.images && sale.images.length > 1)}
+                    showCounter={!!(sale.images && sale.images.length > 1)}
                     enableLightbox={true}
                     aspectRatio="auto"
                   />
