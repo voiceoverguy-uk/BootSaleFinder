@@ -213,7 +213,19 @@ export default function ListingDetail() {
                   </div>
                 )}
                 
-                {/* Event Details & Contact Info - FIRST (most important) */}
+                {/* Compact Weather Forecast - Above Event Details */}
+                {sale.location && sale.daysOfWeek && sale.daysOfWeek.length > 0 && (
+                  <div className="mb-4">
+                    <ComprehensiveWeatherForecast
+                      location={sale.location}
+                      dayOfWeek={sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : ''}
+                      latitude={sale.latitude}
+                      longitude={sale.longitude}
+                    />
+                  </div>
+                )}
+                
+                {/* Event Details & Contact Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Event Details</h2>
@@ -334,18 +346,6 @@ export default function ListingDetail() {
                     )}
                   </div>
                 </div>
-                
-                {/* Compact Weather Forecast - After all key details */}
-                {sale.location && sale.daysOfWeek && sale.daysOfWeek.length > 0 && (
-                  <div className="mb-6">
-                    <ComprehensiveWeatherForecast
-                      location={sale.location}
-                      dayOfWeek={sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : ''}
-                      latitude={sale.latitude}
-                      longitude={sale.longitude}
-                    />
-                  </div>
-                )}
                 
                 {/* Facilities Checklist Display */}
                 {(() => {
