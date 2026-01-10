@@ -197,16 +197,14 @@ export default function ListingDetail() {
                 {/* Event Announcement from Organiser */}
                 {sale.eventAnnouncement && sale.eventAnnouncement.trim() && (
                   <div className="mb-6 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg shadow-sm overflow-hidden">
-                    <div className="p-6">
+                    <div className="p-4">
                       <div className="flex items-start">
                         <div className="flex-shrink-0">
-                          <Megaphone className="h-6 w-6 text-amber-600" data-testid="icon-announcement" />
+                          <Megaphone className="h-5 w-5 text-amber-600" data-testid="icon-announcement" />
                         </div>
-                        <div className="ml-4 flex-1">
-                          <div className="flex items-center mb-2">
-                            <h3 className="text-lg font-semibold text-amber-800">Notice from Organiser</h3>
-                          </div>
-                          <div className="text-amber-700 leading-relaxed whitespace-pre-wrap" data-testid="text-announcement-content">
+                        <div className="ml-3 flex-1">
+                          <h3 className="text-sm font-semibold text-amber-800 mb-1">Notice from Organiser</h3>
+                          <div className="text-sm text-amber-700 leading-relaxed whitespace-pre-wrap" data-testid="text-announcement-content">
                             {sale.eventAnnouncement}
                           </div>
                         </div>
@@ -215,19 +213,8 @@ export default function ListingDetail() {
                   </div>
                 )}
                 
-                {/* Comprehensive Weather Forecast */}
-                {sale.location && sale.daysOfWeek && sale.daysOfWeek.length > 0 && (
-                  <div className="mb-6">
-                    <ComprehensiveWeatherForecast
-                      location={sale.location}
-                      dayOfWeek={sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : ''}
-                      latitude={sale.latitude}
-                      longitude={sale.longitude}
-                    />
-                  </div>
-                )}
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                {/* Event Details & Contact Info - FIRST (most important) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Event Details</h2>
                     <ul className="space-y-2">
@@ -299,9 +286,8 @@ export default function ListingDetail() {
                   </div>
                 </div>
 
-                {/* Weather Forecast is now displayed next to the image */}
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                {/* Venue Details & Description */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                   <div>
                     <h2 className="font-heading text-lg font-semibold mb-3">Venue Details</h2>
                     <ul className="space-y-2">
@@ -348,6 +334,18 @@ export default function ListingDetail() {
                     )}
                   </div>
                 </div>
+                
+                {/* Compact Weather Forecast - After all key details */}
+                {sale.location && sale.daysOfWeek && sale.daysOfWeek.length > 0 && (
+                  <div className="mb-6">
+                    <ComprehensiveWeatherForecast
+                      location={sale.location}
+                      dayOfWeek={sale.daysOfWeek && sale.daysOfWeek.length > 0 ? sale.daysOfWeek[0] : ''}
+                      latitude={sale.latitude}
+                      longitude={sale.longitude}
+                    />
+                  </div>
+                )}
                 
                 {/* Facilities Checklist Display */}
                 {(() => {
