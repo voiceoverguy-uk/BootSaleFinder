@@ -83,8 +83,8 @@ export default function Home() {
                 </Card>
               ))
             ) : featuredSales && featuredSales.length > 0 ? (
-              // Render sales
-              featuredSales.slice(0, 3).map((sale) => (
+              // Render 6 featured sales
+              featuredSales.slice(0, 6).map((sale) => (
                 <ListingCard key={sale.id} sale={sale} />
               ))
             ) : (
